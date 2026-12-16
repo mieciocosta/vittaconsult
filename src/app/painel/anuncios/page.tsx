@@ -81,11 +81,12 @@ export default async function PaginaAnuncios({ searchParams }: { searchParams: P
               ) : (
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-preenche text-[11px] text-carvao-400">sem arte</div>
               )}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-[180px]">
                 <p className="truncate text-[15px] font-semibold text-carvao-900">{l.nome}</p>
-                <p className="text-[12px] text-carvao-500">{l.tema ? `fala sobre ${l.tema}` : "assunto não identificado"}{l.anuncioId ? ` · id ${l.anuncioId}` : ""}</p>
+                <p className="break-words text-[12px] text-carvao-500">{l.tema ? `fala sobre ${l.tema}` : "assunto não identificado"}{l.anuncioId ? ` · id ${l.anuncioId}` : ""}</p>
               </div>
-              <div className="grid shrink-0 grid-cols-4 gap-3 text-center">
+              {/* no celular os números descem pra linha de baixo, em vez de espremer a página */}
+              <div className="grid basis-full grid-cols-4 gap-3 text-center sm:basis-auto sm:shrink-0">
                 {[["clientes", l.clientes.size], ["respondidos", l.respondidos], ["esperando", l.esperando], ["com dona", l.comDona]].map(([r, v]) => (
                   <div key={String(r)}>
                     <span className="block text-[18px] font-bold tabular-nums text-carvao-900">{v}</span>

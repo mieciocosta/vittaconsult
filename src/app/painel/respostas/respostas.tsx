@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import { avisar } from "@/components/ilha";
 import { pedir } from "@/components/chat/tipos";
+import { Campo, Escolhas } from "@/components/formulario";
+
+/** "Endereço da clínica" → "endereco": o atalho nasce do título (UX, 16/12: menos digitação). */
+const atalhoDe = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24);
 
 type Resposta = { id: string; atalho: string; titulo: string; texto: string; setor: "CONSULTAS" | "TERAPIAS" | null };
 
@@ -10,6 +14,7 @@ export default function Respostas() {
   const [lista, setLista] = useState<Resposta[]>([]);
   const [podeEditar, setPodeEditar] = useState(false);
   const [editando, setEditando] = useState<Partial<Resposta> | null>(null);
+  const [atalhoMexido, setAtalhoMexido] = useState(false); // a pessoa escreveu o atalho à mão: o título para de mandar
   const carregar = () => pedir<{ respostas: Resposta[]; podeEditar: boolean }>("/api/respostas").then((r) => { setLista(r.respostas); setPodeEditar(r.podeEditar); }).catch((e) => avisar(e.message, { erro: true }));
   useEffect(() => { carregar(); }, []);
 
@@ -47,22 +52,38 @@ export default function Respostas() {
             <p className="mt-2 whitespace-pre-wrap text-[14px] text-carvao-600">{r.texto}</p>
             <div className="mt-3 flex gap-2">
               <button type="button" onClick={() => { navigator.clipboard?.writeText(r.texto); avisar("Copiado"); }} className="botao-fantasma text-[13px]">Copiar</button>
-              {podeEditar ? <button type="button" onClick={() => setEditando(r)} className="botao-fantasma text-[13px]">Editar</button> : null}
+              {podeEditar ? <button type="button" onClick={() => { setAtalhoMexido(true); setEditando(r); }} className="botao-fantasma text-[13px]">Editar</button> : null}
               {podeEditar ? <button type="button" onClick={() => apagar(r)} className="botao-fantasma text-[13px] text-rose-600">Apagar</button> : null}
             </div>
           </div>
         ))}
       </div>
-      {podeEditar && !editando ? <button type="button" onClick={() => setEditando({ atalho: "", titulo: "", texto: "", setor: null })} className="botao-primario">＋ Nova resposta pronta</button> : null}
+      {podeEditar && !editando ? <button type="button" onClick={() => { setAtalhoMexido(false); setEditando({ atalho: "", titulo: "", texto: "", setor: null }); }} className="botao-primario">＋ Nova resposta pronta</button> : null}
       {editando ? (
-        <div className="cartao space-y-3 p-5">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input value={editando.atalho ?? ""} onChange={(e) => setEditando({ ...editando, atalho: e.target.value })} className="campo" placeholder="atalho (ex.: endereco)" />
-            <input value={editando.titulo ?? ""} onChange={(e) => setEditando({ ...editando, titulo: e.target.value })} className="campo" placeholder="Título" />
+        <div className="cartao space-y-4 p-5" data-testid="form-resposta">
+          <div>
+            <h2 className="text-[17px] font-semibold text-carvao-900">{editando.id ? "Editar resposta" : "Nova resposta pronta"}</h2>
+            <p className="text-[13px] text-carvao-500">O atalho nasce do título: na conversa, a equipe digita / e ele aparece.</p>
           </div>
-          <textarea value={editando.texto ?? ""} onChange={(e) => setEditando({ ...editando, texto: e.target.value })} rows={5} className="campo" placeholder="O texto que vai pra caixa de escrever" />
-          <div className="flex gap-2">
-            <button type="button" onClick={salvar} className="botao-primario">Salvar</button>
+          <div className="vc-grade">
+            <Campo rotulo="Título" htmlFor="rp-titulo">
+              <input id="rp-titulo" value={editando.titulo ?? ""} onChange={(e) => setEditando({ ...editando, titulo: e.target.value, atalho: atalhoMexido ? editando.atalho : atalhoDe(e.target.value) })} className="campo" placeholder="Endereço da clínica" autoFocus />
+            </Campo>
+            <Campo rotulo="Atalho" htmlFor="rp-atalho" dica={editando.atalho ? `Na conversa: /${editando.atalho}` : "Só letras e números, sem espaço"}>
+              <div className="flex items-center gap-1">
+                <span className="text-[15px] font-semibold text-carvao-400">/</span>
+                <input id="rp-atalho" value={editando.atalho ?? ""} onChange={(e) => { setAtalhoMexido(true); setEditando({ ...editando, atalho: atalhoDe(e.target.value) }); }} className="campo" placeholder="endereco" />
+              </div>
+            </Campo>
+          </div>
+          <Campo rotulo="Setor" dica="Em branco, vale pros dois">
+            <Escolhas opcoes={[{ v: "CONSULTAS", r: "🩺 Consultas" }, { v: "TERAPIAS", r: "🧩 Terapias" }]} valor={editando.setor ?? ""} limpar onChange={(v) => setEditando({ ...editando, setor: (v || null) as Resposta["setor"] })} />
+          </Campo>
+          <Campo rotulo="Texto" htmlFor="rp-texto" dica="Vai pra caixa de escrever da atendente: ela confere e envia">
+            <textarea id="rp-texto" value={editando.texto ?? ""} onChange={(e) => setEditando({ ...editando, texto: e.target.value })} rows={5} className="campo" placeholder="Olá! Nosso endereço é…" />
+          </Campo>
+          <div className="vc-acoes">
+            <button type="button" onClick={salvar} disabled={!editando.titulo?.trim() || !editando.atalho?.trim() || !editando.texto?.trim()} className="botao-primario">Salvar</button>
             <button type="button" onClick={() => setEditando(null)} className="botao-secundario">Cancelar</button>
           </div>
         </div>

@@ -126,7 +126,7 @@ export function montarCartao(d: DadosCartao, tipo: TipoCartao = "confirmado") {
   linhas.push(`📁 Cliente: ${String(d.cliente || "Cliente").trim().slice(0, 60)}`);
   if (String(d.paciente ?? "").trim()) linhas.push(`${adulto ? "🧑🏻" : "👶🏻"} Paciente: ${String(d.paciente).trim().slice(0, 60)}`);
   linhas.push(`📅 Data: ${dataBR(dataISO)}${sem ? ` ${sem}` : ""}`);
-  linhas.push(`🕓 Horário: ${hora}hs`);
+  linhas.push(`🕓 Horário: ${hora ? `${hora}hs` : "______"}`); // sem hora ainda (só na prévia: o envio exige o horário)
   const inv = linhaInvestimento(d.investimento, d.formaPagamento, d.parcelas);
   if (inv) linhas.push(inv);
   if (String(d.profissional ?? "").trim()) {

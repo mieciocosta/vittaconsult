@@ -612,8 +612,8 @@ aside nav a:not([aria-current="page"]):hover { transform: translateX(2px); }
 /* abas em segmento (iOS): a escolhida é um cartão que flutua dentro do trilho */
 .vc-seg { background: var(--color-preenche); border-radius: 999px; padding: 3px; }
 .vc-seg > button { border-radius: 999px; transition: background-color 0.25s var(--ease-mola), color 0.2s, box-shadow 0.25s var(--ease-mola), transform 0.25s var(--ease-mola); }
-.vc-seg > button[aria-pressed="true"] { background: var(--color-superficie); color: var(--color-carvao-900); box-shadow: inset 0 1px 0 var(--luz), 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 10px -4px rgb(0 0 0 / 0.18); }
-.vc-seg > button:not([aria-pressed="true"]):active { transform: scale(0.96); }
+.vc-seg > button[aria-pressed="true"], .vc-seg > button[aria-checked="true"] { background: var(--color-superficie); color: var(--color-carvao-900); box-shadow: inset 0 1px 0 var(--luz), 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 10px -4px rgb(0 0 0 / 0.18); }
+.vc-seg > button:not([aria-pressed="true"]):not([aria-checked="true"]):active { transform: scale(0.96); }
 
 /* conversa: o fundo com a textura leve do papel e os balões com o rabinho do iMessage */
 .vc-fundo-chat {
@@ -661,3 +661,27 @@ main > .cartao, main > section, main > ul, main > div > .cartao { animation: vc-
 @container (max-width: 439px) { .vc-lista .vc-aba-rotulo { display: none; } }
 /* a faixa do modo de teste, mais discreta */
 .vc-lista .bg-roxo\/10 { font-weight: 500; }
+
+/* ─── FORMULÁRIOS QUE NÃO CORTAM (UX, 16/12; regras em docs/ux.md) ───
+   1) todo .campo tem largura mínima e reticências: nunca vira um risco;
+   2) a grade `vc-grade` abre quantas colunas cabem (220 px cada) e quebra linha;
+   3) chips `vc-chip`: tocar em vez de digitar, com o selecionado em degradê. */
+.campo { min-width: 0; text-overflow: ellipsis; }
+input.campo, select.campo { height: 42px; }
+select.campo { -webkit-appearance: none; appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+input.campo[type="date"], input.campo[type="time"] { min-width: 150px; }
+textarea.campo { min-height: 72px; line-height: 1.4; }
+.vc-grade { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+.vc-grade > * { min-width: 0; }
+.vc-chip { border-radius: 999px; background: var(--color-preenche); color: var(--color-carvao-700); font-weight: 600; max-width: 100%; text-align: left; line-height: 1.3; transition: transform 0.2s var(--ease-mola), background-color 0.2s, box-shadow 0.2s; box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio); }
+.vc-chip:active { transform: scale(0.95); }
+.vc-chip:disabled { opacity: 0.4; }
+.vc-chip.sel { color: #fff; background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-botao) 85%, white), var(--color-botao) 50%, var(--color-botao-forte)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 4px 10px -6px color-mix(in srgb, var(--color-botao) 70%, transparent); }
+/* a linha de ações no pé de um cartão: botões que quebram linha, nunca saem da tela */
+.vc-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vc-acoes > * { max-width: 100%; }
+/* chip ligado a um checkbox/radio escondido (peer sr-only): a marca do selecionado */
+.peer:checked + .vc-chip { color: #fff; background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-botao) 85%, white), var(--color-botao) 50%, var(--color-botao-forte)); }
+/* filho de grade nunca força a grade a crescer (lição de 16/12: um `truncate` dentro de um
+   cartão da lista de Pacientes esticava a página do celular pra 540 px) */
+.grid > * { min-width: 0; }

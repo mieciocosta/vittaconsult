@@ -19,6 +19,10 @@ import FolhaCartao from "./folha-cartao";
 import AnuncioDestaque from "./anuncio-destaque";
 import { mensagemEndereco } from "@/lib/cartao";
 import { tocarEnvio } from "@/lib/som";
+import { Campo, Escolhas } from "@/components/formulario";
+
+/* recados prontos da transferência: o comum vira toque, o resto se escreve */
+const RECADOS = ["Quer horário de manhã", "Quer horário à tarde", "Já mandei os valores", "Pediu pra ligar", "Está decidindo com a família"];
 
 type Modelo = { nome: string; idioma: string; categoria: string; corpo: string; variaveis: number; cabecalho: string | null; rodape: string | null };
 type Colega = { id: string; nome: string; cor: string; papel: string; setores: string[] };
@@ -371,16 +375,16 @@ function FolhaTransferir({ eu, conversa, onFechar, onEscolher, onSetor }: { eu: 
   }, []);
   return (
     <Folha titulo="Transferir atendimento" onFechar={onFechar}>
-      <p className="mb-2 text-[13px] font-semibold text-carvao-500">Setor da conversa</p>
-      <div className="mb-4 flex gap-2">
-        {(["CONSULTAS", "TERAPIAS"] as const).map((s) => (
-          <button key={s} type="button" onClick={() => onSetor(conversa.setor === s ? null : s)} className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition ${conversa.setor === s ? "bg-botao text-white" : "bg-preenche text-carvao-700"}`}>
-            {ROTULO_SETOR[s]}
-          </button>
-        ))}
+      <div className="mb-4 grid gap-4">
+        <Campo rotulo="Setor da conversa" dica="Toque de novo pra limpar">
+          <Escolhas opcoes={(["CONSULTAS", "TERAPIAS"] as const).map((s) => ({ v: s, r: ROTULO_SETOR[s] }))} valor={conversa.setor ?? ""} limpar onChange={(v) => onSetor((v || null) as "CONSULTAS" | "TERAPIAS" | null)} />
+        </Campo>
+        <Campo rotulo="Recado pra quem recebe" opcional dica="Vira nota interna, nunca vai ao cliente">
+          <Escolhas tamanho="sm" opcoes={RECADOS.map((r) => ({ v: r, r }))} valor={RECADOS.includes(recado) ? recado : ""} limpar onChange={(v) => setRecado(v)} />
+          <textarea value={recado} onChange={(e) => setRecado(e.target.value)} rows={2} className="campo mt-2" placeholder="Ou escreva o seu" />
+        </Campo>
       </div>
-      <p className="mb-2 text-[13px] font-semibold text-carvao-500">Recado pra quem recebe (vira nota interna, nunca vai ao cliente)</p>
-      <textarea value={recado} onChange={(e) => setRecado(e.target.value)} rows={2} className="campo mb-4" placeholder="Ex.: mãe quer horário de manhã, já mandei a tabela" />
+      <p className="mb-2 text-[13px] font-semibold text-carvao-700">Passar para</p>
       <div className="cartao divide-y divide-separador overflow-hidden">
         {equipe.filter((c) => c.id !== eu.id && c.id !== conversa.responsavel?.id).map((c) => (
           <button key={c.id} type="button" onClick={() => onEscolher(c.id, recado)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-preenche active:scale-[0.99]">
@@ -459,10 +463,14 @@ function FolhaRenomear({ conversa, onFechar, onSalvar }: { conversa: Conversa; o
   const [nome, setNome] = useState(conversa.nome.startsWith("Cliente VC-") ? "" : conversa.nome);
   return (
     <Folha titulo="Nome do cliente" onFechar={onFechar}>
-      <p className="mb-3 text-[13px] text-carvao-500">{conversa.codigo} · {conversa.telefone}. O nome que você escrever vale mais que o do perfil do WhatsApp.</p>
-      <form onSubmit={(e) => { e.preventDefault(); onSalvar(nome); }} className="flex gap-2">
-        <input value={nome} onChange={(e) => setNome(e.target.value)} className="campo" placeholder="Nome como a equipe conhece" autoFocus />
-        <button type="submit" className="botao-primario">Salvar</button>
+      <form onSubmit={(e) => { e.preventDefault(); onSalvar(nome); }} className="grid gap-3">
+        <Campo rotulo="Nome como a equipe conhece" htmlFor="rn-nome" dica={`${conversa.codigo} · ${conversa.telefone}. Vale mais que o nome do perfil do WhatsApp.`}>
+          <input id="rn-nome" value={nome} onChange={(e) => setNome(e.target.value)} className="campo" placeholder="Mariana (mãe do Theo)" autoFocus />
+        </Campo>
+        <div className="vc-acoes">
+          <button type="submit" className="botao-primario" disabled={!nome.trim()}>Salvar</button>
+          <button type="button" onClick={onFechar} className="botao-secundario">Cancelar</button>
+        </div>
       </form>
     </Folha>
   );

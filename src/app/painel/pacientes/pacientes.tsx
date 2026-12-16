@@ -106,7 +106,8 @@ export default function Pacientes({ lista, hoje }: { lista: PacienteLista[]; hoj
                   {p.faltas > 0 ? <span className="font-semibold text-amber-700">⚠️ {p.faltas} falta{p.faltas > 1 ? "s" : ""}</span> : null}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-2">
+              {/* no celular os botões descem pra linha de baixo (senão a página estourava pra 540 px) */}
+              <div className="vc-acoes basis-full sm:basis-auto sm:shrink-0">
                 {p.link ? (
                   <a href={p.link} target="_blank" rel="noreferrer" className="botao-secundario text-[13px]">
                     Ficha ↗
