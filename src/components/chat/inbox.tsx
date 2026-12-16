@@ -178,7 +178,7 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
   const abas = useMemo(() => {
     const a: { k: Caixa; r: string; n?: number }[] = [
       { k: "leads", r: "📥 Leads", n: contagem.leads },
-      { k: "minhas", r: "💼 Minha carteira", n: contagem.minhas },
+      { k: "minhas", r: "💼 Carteira", n: contagem.minhas },
     ];
     if (supervisiona) a.push({ k: "setor", r: eu.papel === "SUPERVISAO" ? "👥 Meu setor" : "👥 Equipe" });
     a.push({ k: "resolvidas", r: "✅ Resolvidas" });
@@ -216,11 +216,11 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, VC-0001 ou telefone" className="w-full bg-transparent text-[15px] text-carvao-900 outline-none placeholder:text-carvao-400" />
             {busca ? <button type="button" onClick={() => setBusca("")} aria-label="Limpar"><Icone nome="fechar" className="h-4 w-4 text-carvao-400" /></button> : null}
           </label>
-          <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+          <div className="vc-seg mt-3 flex gap-0.5 overflow-x-auto [scrollbar-width:none]">
             {abas.map((a) => (
-              <button key={a.k} type="button" onClick={() => setCaixa(a.k)} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition active:scale-95 ${caixa === a.k ? "bg-botao text-white" : "bg-preenche text-carvao-700"}`}>
+              <button key={a.k} type="button" onClick={() => setCaixa(a.k)} aria-pressed={caixa === a.k} className={`flex shrink-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-[13px] font-semibold ${caixa === a.k ? "" : "text-carvao-600"}`}>
                 {a.r}
-                {a.n ? <span className={`rounded-full px-1.5 text-[11px] ${caixa === a.k ? "bg-white/25" : "bg-carvao-900/10"}`}>{a.n}</span> : null}
+                {a.n ? <span className={`rounded-full px-1.5 text-[11px] ${caixa === a.k ? "bg-vitta-500/15 text-vitta-700" : "bg-carvao-900/10"}`}>{a.n}</span> : null}
               </button>
             ))}
           </div>
@@ -269,7 +269,7 @@ function saudacao() {
 function LinhaConversa({ c, ativa, onClick }: { c: Conversa; ativa: boolean; onClick: () => void }) {
   const esperando = c.ultimaDirecao === "ENTRADA" && c.status === "ABERTA";
   return (
-    <button type="button" onClick={onClick} className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition active:scale-[0.99] ${ativa ? "bg-botao/10" : "hover:bg-preenche"}`}>
+    <button type="button" onClick={onClick} data-ativa={ativa ? "1" : "0"} className={`vc-linha flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left active:scale-[0.99] ${ativa ? "" : "hover:bg-preenche"}`}>
       <div className="relative">
         <Avatar nome={c.nome} cor={c.responsavel?.cor ?? "#8e8e93"} tamanho={46} />
         {c.responsavel ? <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full ring-2 ring-fundo" style={{ background: c.responsavel.cor }} title={c.responsavel.nome} /> : null}

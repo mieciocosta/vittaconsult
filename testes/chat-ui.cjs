@@ -114,7 +114,7 @@ function confere(cond, msg) {
   await page.screenshot({ path: path.join(FOTOS, "06-conversa-completa.png") });
 
   // 8. minha carteira
-  await page.click("button:has-text('Minha carteira')");
+  await page.click("button:has-text('Carteira')");
   await page.waitForSelector("aside button:has-text('Mariana Exemplo')", { timeout: 10000 });
   await page.waitForTimeout(500);
   confere((await page.locator("aside button:has-text('Mariana Exemplo')").count()) === 1 && (await page.locator("aside button:has-text('Carlos Exemplo')").count()) === 0, "a conversa assumida está na Minha carteira (e só ela)");

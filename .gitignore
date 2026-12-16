@@ -48,3 +48,6 @@ next-env.d.ts
 
 # capturas de tela dos testes manuais
 /testes/*.png
+
+# fotos dos testes de tela (geradas localmente)
+testes/fotos/

@@ -227,7 +227,7 @@ export default function ConversaAberta({
         {grupos.map((g) => (
           <div key={g.dia + g.itens[0].id}>
             <div className="sticky top-1 z-[1] my-3 flex justify-center">
-              <span className="vidro rounded-full px-3 py-1 text-[12px] font-semibold text-carvao-500 shadow-suave">{g.dia}</span>
+              <span className="rounded-full bg-superficie/95 px-3 py-1 text-[12px] font-semibold text-carvao-600 shadow-suave ring-1 ring-separador backdrop-blur-md">{g.dia}</span>
             </div>
             {g.itens.map((m, i) => (
               <Balao key={m.id} m={m} anterior={i ? g.itens[i - 1] : null} citada={m.respostaA ? (porId.get(m.respostaA) ?? null) : null} onReenviar={reenviar} onReagir={reagir} onResponder={setRespondendo} onAbrirMidia={setMidiaAberta} />
@@ -316,7 +316,7 @@ export default function ConversaAberta({
               />
             </div>
             {texto.trim() ? (
-              <button type="button" onClick={enviarTexto} disabled={enviando} aria-label="Enviar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-botao text-white transition active:scale-90 disabled:opacity-50">
+              <button type="button" onClick={enviarTexto} disabled={enviando} aria-label="Enviar" className="vc-enviar flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white disabled:opacity-50">
                 {enviando ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icone nome="enviar" className="h-5 w-5" />}
               </button>
             ) : (

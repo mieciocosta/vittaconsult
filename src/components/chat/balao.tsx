@@ -55,8 +55,8 @@ export default function Balao({
   const fundo = nota
     ? "vc-nota"
     : meu
-      ? "bg-[#0a9ea8] text-white"
-      : "bg-superficie text-carvao-900 shadow-suave";
+      ? "vc-balao meu text-white"
+      : "vc-balao outro bg-superficie text-carvao-900";
 
   const corpo = () => {
     if (m.apagada) return <p className="italic opacity-70">🚫 Mensagem apagada</p>;
@@ -102,7 +102,7 @@ export default function Balao({
 
   return (
     <div className={`group vc-balao-entra relative flex ${meu ? "origin-bottom-right justify-end" : "origin-bottom-left justify-start"} ${seguido ? "mt-0.5" : "mt-2.5"}`}>
-      <div className={`relative max-w-[82%] rounded-[18px] px-3 py-2 text-[15px] leading-snug sm:max-w-[70%] ${fundo} ${meu ? (seguido ? "" : "rounded-tr-md") : seguido ? "" : "rounded-tl-md"}`}>
+      <div className={`relative max-w-[82%] rounded-[18px] px-3 py-2 text-[15px] leading-snug sm:max-w-[70%] ${fundo} ${!nota && !seguido ? "rabo" : ""}`}>
         {nota ? <p className="mb-1 text-[11px] font-bold uppercase tracking-wide opacity-70">📝 Nota interna · só a equipe vê</p> : null}
         {meu && !nota && m.autorNome && !seguido ? <p className="mb-0.5 text-[12px] font-semibold text-white/85">{m.autorNome}</p> : null}
         {m.tipo === "MODELO" ? <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide opacity-70">📨 Modelo aprovado pela Meta</p> : null}

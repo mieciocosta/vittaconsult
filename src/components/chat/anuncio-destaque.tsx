@@ -43,7 +43,11 @@ export function fraseDeAbertura(nome: string, a: AnuncioTela) {
 export default function AnuncioDestaque({ conversa, onEscrever }: { conversa: Conversa; onEscrever: (texto: string) => void }) {
   const [a, setA] = useState<AnuncioTela | null | undefined>(undefined);
   const [completo, setCompleto] = useState(false);
-  const minimizado = useSyncExternalStore(assinar, () => localStorage.getItem(chave(conversa.id)) === "1", () => false);
+  // No celular o quadro nasce recolhido (a conversa tem de aparecer); a escolha da pessoa vale por cima.
+  const minimizado = useSyncExternalStore(assinar, () => {
+    const v = localStorage.getItem(chave(conversa.id));
+    return v === null ? window.matchMedia("(max-width: 1023px)").matches : v === "1";
+  }, () => false);
   const alternar = () => { localStorage.setItem(chave(conversa.id), minimizado ? "0" : "1"); ouvintes.forEach((f) => f()); };
   useEffect(() => {
     let vivo = true;
@@ -81,7 +85,7 @@ export default function AnuncioDestaque({ conversa, onEscrever }: { conversa: Co
       </div>
       <div className="flex gap-3 p-3">
         {a.fotoId ? (
-          <button type="button" onClick={() => setCompleto(true)} className="shrink-0 overflow-hidden rounded-xl bg-preenche transition active:scale-[0.98]" aria-label="Ver o anúncio completo">
+          <button type="button" onClick={() => setCompleto(true)} className="shrink-0 self-start overflow-hidden rounded-xl bg-preenche transition active:scale-[0.98]" aria-label="Ver o anúncio completo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/api/midia/${a.fotoId}`} alt="Arte do anúncio" className="h-[108px] w-[108px] object-cover lg:h-[160px] lg:w-[160px]" data-testid="anuncio-arte" />
           </button>

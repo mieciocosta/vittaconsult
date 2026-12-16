@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Icone, type NomeIcone } from "./icones";
 import { sair } from "@/app/actions/sessao";
 import TemaBotao from "./tema-botao";
+import Marca from "./marca";
 
 type Item = { href: string; rotulo: string; icone: NomeIcone; cor: string };
 
@@ -114,7 +115,7 @@ export default function MenuLateral({
         <Link href="/painel/conversas" className="mb-4 block px-2.5">
           <Image src="/marca/logo-vertical-colorida.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-claro h-auto w-[9.5rem]" />
           <Image src="/marca/logo-vertical-branco.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-escuro h-auto w-[9.5rem]" />
-          <span className="mt-2 block text-[13px] font-semibold tracking-[0.01em] text-vitta-600">VittaConsult · Consultas e Terapias</span>
+          <span className="mt-3 block"><Marca /></span>
         </Link>
         <div className="min-h-0 flex-1 overflow-y-auto pb-4">{lista}</div>
         <div className="mb-2 flex justify-end">

@@ -129,7 +129,7 @@ export function Avatar({
 }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-superficie"
+      className="vc-avatar inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
       style={{
         background: `linear-gradient(135deg, ${cor} 0%, ${cor}cc 100%)`,
         width: tamanho,

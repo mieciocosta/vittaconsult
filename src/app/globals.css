@@ -3,6 +3,7 @@
    sistema (SF), que e o desenho que a direcao aprovou no prototipo de 07/12;
    nos outros, a da marca. Nenhuma depende de rede no build. */
 @import "@fontsource-variable/dm-sans/wght.css";
+@import "@fontsource-variable/manrope/wght.css";
 
 /*
  * Paleta do VittaConsult no idioma do iPhone (aprovada pela direcao em 07/12).
@@ -102,6 +103,7 @@
   --color-botao-forte: var(--botao-forte);
   --color-vidro: var(--vidro);
   --color-vidro-cartao: var(--vidro-cartao);
+  --font-display: "Manrope Variable", -apple-system, BlinkMacSystemFont, "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "DM Sans Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --radius-cartao: 22px;
   --shadow-suave: var(--sombra-1);
@@ -534,3 +536,110 @@ input[type="number"]::-webkit-inner-spin-button {
   100% { transform: scale(1); }
 }
 .vc-respira { animation: vc-respira 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.1) 1; }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ✨ ACABAMENTO PREMIUM (16/12, ordem do dono: "uma coisa premium, chique,
+   igual um iOS, com efeitos; imagine que você é um desenvolvedor Apple").
+   Uma camada só, por cima das utilidades, pra valer em toda tela sem mexer
+   em cada uma: luz de cima, sombra em camadas, mola do iOS, vidro, fio de
+   um pixel. Nada de cor fixa: tudo pelos papéis (claro e escuro).
+   ═══════════════════════════════════════════════════════════════════════ */
+:root {
+  --luz: rgb(255 255 255 / 0.65);
+  --fio: rgb(15 23 42 / 0.06);
+  --sombra-botao: 0 1px 2px rgb(10 158 168 / 0.25), 0 8px 20px -8px rgb(10 158 168 / 0.55);
+}
+[data-theme="dark"], :root:not([data-theme="light"]) {
+  @media (prefers-color-scheme: dark) {
+    --luz: rgb(255 255 255 / 0.07);
+    --fio: rgb(255 255 255 / 0.08);
+    --sombra-botao: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -10px rgb(0 184 192 / 0.6);
+  }
+}
+[data-theme="dark"] {
+  --luz: rgb(255 255 255 / 0.07);
+  --fio: rgb(255 255 255 / 0.08);
+  --sombra-botao: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 24px -10px rgb(0 184 192 / 0.6);
+}
+
+/* títulos de tela em Manrope, justos como no iOS */
+h1, h2 { font-family: var(--font-display); }
+.font-display { font-family: var(--font-display); }
+.vc-marca-grad {
+  background: linear-gradient(100deg, var(--color-vitta-400) 0%, var(--color-vitta-500) 60%, var(--color-vitta-600) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* cartões: fio de um pixel + luz no alto, como os grupos dos Ajustes */
+.cartao, .cartao-interativo {
+  box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio), var(--sombra-1);
+}
+.cartao-interativo:hover { box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio), var(--sombra-2); }
+
+/* botão principal: degradê, luz interna, sombra na cor, sobe um fio no hover e afunda no toque */
+.botao-primario {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-botao) 85%, white) 0%, var(--color-botao) 45%, var(--color-botao-forte) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), var(--sombra-botao);
+  transition: transform 0.25s var(--ease-mola), box-shadow 0.25s var(--ease-mola), filter 0.2s;
+}
+.botao-primario:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.botao-primario:active { transform: translateY(0) scale(0.97); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2); }
+.botao-secundario {
+  box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio);
+  transition: transform 0.25s var(--ease-mola), background-color 0.2s, box-shadow 0.2s;
+}
+.botao-secundario:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio), var(--sombra-1); }
+
+/* campos: anel suave que acende no foco */
+.campo { box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio); transition: box-shadow 0.25s var(--ease-mola), background-color 0.2s; }
+.campo:focus { box-shadow: 0 0 0 1px var(--color-vitta-500), 0 0 0 5px color-mix(in srgb, var(--color-vitta-500) 18%, transparent); }
+
+/* menu: o item ativo em degradê com luz, os outros deslizam 2 px no hover */
+aside nav a[aria-current="page"] {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-botao) 88%, white), var(--color-botao-forte));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 6px 16px -8px color-mix(in srgb, var(--color-botao) 70%, transparent);
+}
+aside nav a:not([aria-current="page"]):hover { transform: translateX(2px); }
+
+/* lista de conversas: a linha selecionada ganha um véu em degradê e um fio turquesa à esquerda */
+.vc-linha { transition: background-color 0.2s, transform 0.25s var(--ease-mola), box-shadow 0.25s var(--ease-mola); }
+.vc-linha:hover { transform: translateX(1px); }
+.vc-linha[data-ativa="1"] {
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--color-vitta-500) 14%, transparent), color-mix(in srgb, var(--color-vitta-500) 5%, transparent));
+  box-shadow: inset 3px 0 0 var(--color-vitta-500);
+}
+
+/* abas em segmento (iOS): a escolhida é um cartão que flutua dentro do trilho */
+.vc-seg { background: var(--color-preenche); border-radius: 999px; padding: 3px; }
+.vc-seg > button { border-radius: 999px; transition: background-color 0.25s var(--ease-mola), color 0.2s, box-shadow 0.25s var(--ease-mola), transform 0.25s var(--ease-mola); }
+.vc-seg > button[aria-pressed="true"] { background: var(--color-superficie); color: var(--color-carvao-900); box-shadow: inset 0 1px 0 var(--luz), 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 10px -4px rgb(0 0 0 / 0.18); }
+.vc-seg > button:not([aria-pressed="true"]):active { transform: scale(0.96); }
+
+/* conversa: o fundo com a textura leve do papel e os balões com o rabinho do iMessage */
+.vc-fundo-chat {
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-carvao-900) 5%, transparent) 1px, transparent 0);
+  background-size: 18px 18px;
+}
+.vc-balao { position: relative; }
+.vc-balao.meu { background-image: linear-gradient(160deg, #10b2bc 0%, #0a9ea8 60%, #088d96 100%); box-shadow: 0 1px 1px rgb(0 0 0 / 0.08), 0 6px 14px -8px rgb(10 158 168 / 0.6); }
+.vc-balao.outro { box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio), 0 1px 2px rgb(0 0 0 / 0.05); }
+.vc-balao.rabo::before {
+  content: ""; position: absolute; bottom: 0; width: 14px; height: 14px;
+  background: inherit; -webkit-mask: radial-gradient(circle at var(--rx) 0, transparent 9px, #000 9.5px); mask: radial-gradient(circle at var(--rx) 0, transparent 9px, #000 9.5px);
+}
+.vc-balao.meu.rabo::before { right: -7px; --rx: 0; }
+.vc-balao.outro.rabo::before { left: -7px; --rx: 100%; }
+.vc-cabecalho-chat { backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px); background: color-mix(in srgb, var(--color-fundo) 78%, transparent); }
+.vc-enviar { background-image: linear-gradient(180deg, #19c2cc, #0a9ea8 60%, #088d96); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 14px -6px rgb(10 158 168 / 0.7); transition: transform 0.25s var(--ease-mola), box-shadow 0.25s; }
+.vc-enviar:hover { transform: translateY(-1px) scale(1.04); }
+.vc-enviar:active { transform: scale(0.92); }
+
+/* avatar com anel de luz */
+.vc-avatar { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 0 0 2px var(--color-superficie), 0 2px 6px -2px rgb(0 0 0 / 0.25); }
+
+/* a cápsula do celular e o aside do computador ganham um fio de vidro */
+nav.vidro { box-shadow: 0 12px 34px -10px rgb(0 0 0 / 0.28), inset 0 0 0 0.5px rgb(255 255 255 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.35); }
+
+/* aparecer com mola: telas e folhas */
+@keyframes vc-surge { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+main > .cartao, main > section, main > ul, main > div > .cartao { animation: vc-surge 0.45s var(--ease-mola) both; }

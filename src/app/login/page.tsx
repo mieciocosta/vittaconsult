@@ -1,3 +1,4 @@
+import Marca from "@/components/marca";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { sessaoAtual } from "@/lib/auth";
@@ -19,7 +20,11 @@ export default async function PaginaLogin() {
       <section className="relative hidden overflow-hidden bg-[linear-gradient(155deg,#0e4f66_0%,#0a3446_55%,#061f2b_100%)] p-12 lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(closest-side,rgb(0_184_192/0.35),transparent)]" />
         <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-24 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(closest-side,rgb(76_217_100/0.18),transparent)]" />
-        <Image src="/marca/logo-vertical-branco.png" alt="Vittalis Saúde" width={720} height={218} priority className="relative w-[13rem] self-start" />
+        <div className="relative flex items-end gap-6 self-start">
+          <Image src="/marca/logo-vertical-branco.png" alt="Vittalis Saúde" width={720} height={218} priority className="w-[11rem]" />
+          <span className="mb-1 h-10 w-px bg-white/20" aria-hidden />
+          <Marca clara tamanho="lg" />
+        </div>
         <div className="relative max-w-md">
           <Image src="/app/icone-512.png" alt="" width={512} height={512} className="h-[76px] w-[76px] drop-shadow-[0_16px_28px_rgb(0_0_0/0.35)]" />
           <h2 className="mt-7 text-[38px] font-bold leading-[1.08] tracking-[-0.035em] text-white">

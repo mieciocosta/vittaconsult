@@ -11,7 +11,8 @@ import { rotuloData } from "@/lib/datas";
  * marcar, atender e evoluir e no VittaMed. Nada clinico aparece aqui.
  */
 export default function FaixaFamilia({ familia }: { familia: Familia }) {
-  const [aberta, setAberta] = useState(true);
+  // no celular a faixa nasce fechada (só o nome do paciente), senão a conversa some da tela
+  const [aberta, setAberta] = useState(() => typeof window === "undefined" || !window.matchMedia("(max-width: 1023px)").matches);
   const ps = familia.pacientes;
   const alerta = ps.some((p) => p.faltasRecentes > 0 || p.plano?.acabando);
   return (
