@@ -15,6 +15,8 @@ import Gravador from "./gravador";
 import { rotuloDia } from "@/lib/datas";
 import { pedir, ROTULO_SETOR, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
 import FaixaFamilia from "./faixa-familia";
+import FolhaCartao from "./folha-cartao";
+import { mensagemEndereco } from "@/lib/cartao";
 
 type Modelo = { nome: string; idioma: string; categoria: string; corpo: string; variaveis: number; cabecalho: string | null; rodape: string | null };
 type Colega = { id: string; nome: string; cor: string; papel: string; setores: string[] };
@@ -49,7 +51,7 @@ export default function ConversaAberta({
   const [gravando, setGravando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [respondendo, setRespondendo] = useState<Mensagem | null>(null);
-  const [folha, setFolha] = useState<"transferir" | "modelo" | "renomear" | null>(null);
+  const [folha, setFolha] = useState<"transferir" | "modelo" | "renomear" | "cartao" | null>(null);
   const [midiaAberta, setMidiaAberta] = useState<Mensagem | null>(null);
   const [respostas, setRespostas] = useState<Resposta[]>([]);
   // respostas prontas: digitou "/" no comeco, aparece a lista pra escolher
@@ -237,6 +239,13 @@ export default function ConversaAberta({
 
       {/* caixa de escrever */}
       <footer className="vidro border-t border-separador px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))] pt-2 lg:px-4">
+        {/* atalhos que ESCREVEM na caixa (nada sai sozinho): o cartão oficial e o endereço, da mesma fonte */}
+        {!nota && !conversa.optOut && janelaAberta ? (
+          <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+            <button type="button" onClick={() => setFolha("cartao")} className="shrink-0 rounded-full bg-vitta-50 px-3 py-1.5 text-[13px] font-semibold text-vitta-700 ring-1 ring-inset ring-vitta-200 transition active:scale-95">📅 Cartão de agendamento</button>
+            <button type="button" onClick={() => { setTexto(mensagemEndereco()); caixa.current?.focus(); }} className="shrink-0 rounded-full bg-preenche px-3 py-1.5 text-[13px] font-semibold text-carvao-700 transition active:scale-95">📍 Endereço</button>
+          </div>
+        ) : null}
         {conversa.optOut ? (
           <p className="mb-2 rounded-xl bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700">🚫 O cliente pediu pra não receber mensagens da clínica. Só responda se ele escrever de novo.</p>
         ) : !janelaAberta && !nota ? (
@@ -320,6 +329,7 @@ export default function ConversaAberta({
 
       {folha === "transferir" ? <FolhaTransferir eu={eu} conversa={conversa} onFechar={() => setFolha(null)} onEscolher={(id, recado) => acao({ acao: "transferir", paraId: id, recado }, id ? "Transferida" : "Devolvida pra fila de leads")} onSetor={(setor) => acao({ acao: "setor", setor }, setor ? `Setor: ${ROTULO_SETOR[setor]}` : "Setor limpo")} /> : null}
       {folha === "modelo" ? <FolhaModelo conversa={conversa} onFechar={() => setFolha(null)} onEnviado={(m) => { onEnviou(m); setFolha(null); }} /> : null}
+      {folha === "cartao" ? <FolhaCartao conversa={conversa} familia={familia} mensagens={mensagens} onFechar={() => setFolha(null)} onUsar={(t) => { setTexto(t); setFolha(null); setTimeout(() => caixa.current?.focus(), 50); }} /> : null}
       {folha === "renomear" ? <FolhaRenomear conversa={conversa} onFechar={() => setFolha(null)} onSalvar={(nome) => acao({ acao: "renomear", nome }, "Nome atualizado")} /> : null}
       {midiaAberta?.midiaId ? (
         <button type="button" onClick={() => setMidiaAberta(null)} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-4" aria-label="Fechar">

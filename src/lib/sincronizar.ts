@@ -176,7 +176,7 @@ export type FamiliaDaConversa = {
     responsavel: string | null;
     profissional: string | null;
     classificacao: string | null;
-    proximo: { dia: string; hora: string; nomeTipo: string; profissional: string | null; status: string } | null;
+    proximo: { dia: string; hora: string; nomeTipo: string; profissional: string | null; especialidade: string | null; status: string } | null;
     ultimo: { dia: string; nomeTipo: string; presenca: string | null } | null;
     plano: { titulo: string; feitas: number; total: number | null; restantes: number | null; acabando: boolean } | null;
     faltasRecentes: number;
@@ -204,7 +204,7 @@ export async function familiaDoTelefone(waId: string): Promise<FamiliaDaConversa
     include: {
       profissional: { select: { nome: true } },
       planos: { where: { status: "ativo" }, orderBy: { inicio: "desc" }, take: 1 },
-      atendimentos: { orderBy: [{ dia: "asc" }, { hora: "asc" }], include: { profissional: { select: { nome: true } } } },
+      atendimentos: { orderBy: [{ dia: "asc" }, { hora: "asc" }], include: { profissional: { select: { nome: true, especialidades: true } } } },
     },
     orderBy: { nome: "asc" },
     take: 6,
@@ -226,7 +226,7 @@ export async function familiaDoTelefone(waId: string): Promise<FamiliaDaConversa
         responsavel: p.responsavel,
         profissional: p.profissional?.nome ?? null,
         classificacao: p.classificacao,
-        proximo: prox ? { dia: dia(prox.dia), hora: prox.hora, nomeTipo: prox.nomeTipo, profissional: prox.profissional?.nome ?? null, status: prox.status } : null,
+        proximo: prox ? { dia: dia(prox.dia), hora: prox.hora, nomeTipo: prox.nomeTipo, profissional: prox.profissional?.nome ?? null, especialidade: prox.especialidade ?? prox.profissional?.especialidades?.[0] ?? null, status: prox.status } : null,
         ultimo: ult ? { dia: dia(ult.dia), nomeTipo: ult.nomeTipo, presenca: ult.presenca } : null,
         plano: pl ? { titulo: pl.titulo, feitas: pl.feitas, total: pl.totalSessoes, restantes: pl.restantes, acabando: pl.acabando } : null,
         faltasRecentes: passados.filter((a) => a.presenca === "falta" && dia(a.dia) >= ha60).length,

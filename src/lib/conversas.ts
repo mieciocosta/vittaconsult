@@ -1,4 +1,5 @@
 import "server-only";
+import { lerCartao } from "./cartao";
 import { prisma } from "./prisma";
 import { emitir } from "./eventos";
 import { auditar } from "./auditoria";
@@ -414,6 +415,9 @@ export async function enviarMensagem(s: Sessao, conversaId: string, e: Envio): P
   if (e.tipo === "TEXTO") {
     texto = e.texto.trim();
     if (!texto) throw new Error("Mensagem vazia.");
+    // o cartão oficial de agendamento fica marcado (data, hora, serviço), pra achar o último que circulou
+    const cartao = lerCartao(texto);
+    if (cartao) dados = { cartao: { tipo: cartao.tipo, data: cartao.data, hora: cartao.hora, servico: cartao.servico, paciente: cartao.paciente } } as Prisma.InputJsonValue;
   } else if (e.tipo === "MODELO") {
     modelo = (await wa.listarModelos()).find((m) => m.nome === e.nome) ?? null;
     if (!modelo) throw new Error("Esse modelo não está aprovado na Meta.");

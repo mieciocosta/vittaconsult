@@ -87,6 +87,32 @@ async function entrar(page) {
     confere(/Só leitura|só leitura/.test(faixa), "a faixa avisa que é só leitura do VittaMed");
     await page.screenshot({ path: path.join(FOTOS, "p2-conversa-familia.png") });
 
+    // 📅 cartão de agendamento: chega preenchido com o retorno do Theo, vai pra caixa, a atendente envia
+    await page.click("button:has-text('Cartão de agendamento')");
+    await page.waitForSelector("[data-testid=previa-cartao]", { timeout: 10000 });
+    const previa = await page.locator("[data-testid=previa-cartao]").innerText();
+    confere(/^✅ Consulta confirmada/.test(previa) && /👶🏻 Paciente: Theo Exemplo/.test(previa) && /🕓 Horário: 10:30hs/.test(previa), "cartão preenchido com o retorno do VittaMed (Theo, 10:30)");
+    confere(/Dra\. Helena Exemplo \(Neuropediatria\)/.test(previa) && /🏥 Nosso endereço, Clínica Vittalis Saúde:/.test(previa) && /Vittalis Saúde cuidando do que mais importa 🩵/.test(previa), "profissional com especialidade, endereço e fechamento verbatim");
+    await page.click("button:has-text('Pré-agendado')");
+    confere(/^📌 Consulta pré-agendada/.test(await page.locator("[data-testid=previa-cartao]").innerText()), "trocar pra pré-agendado muda o título na hora");
+    await page.click("button:has-text('Confirmado')");
+    await page.fill("input[placeholder='1.500,00']", "350");
+    await page.selectOption("select", "Pix");
+    confere(/💰 Investimento: R\$ 350,00 à vista/.test(await page.locator("[data-testid=previa-cartao]").innerText()), "investimento entra na prévia (R$ 350,00 à vista)");
+    await page.screenshot({ path: path.join(FOTOS, "c1-folha-cartao.png") });
+    await page.click("button:has-text('Pôr na caixa de escrever')");
+    await page.waitForTimeout(300);
+    const naCaixa = await page.inputValue("textarea");
+    confere(/^✅ Consulta confirmada/.test(naCaixa) && (await page.locator("[data-testid=previa-cartao]").count()) === 0, "o cartão foi pra caixa de escrever e NADA saiu sozinho");
+    await page.click("button[aria-label=Enviar]");
+    await page.waitForSelector("text=📌 Serviço: Retorno de Neuropediatria", { timeout: 15000 });
+    confere(true, "a atendente enviou e o cartão apareceu no balão");
+    await page.screenshot({ path: path.join(FOTOS, "c2-cartao-enviado.png") });
+    // 📍 endereço: nasce do mesmo bloco
+    await page.click("button:has-text('Endereço')");
+    confere(/^🏥 Nosso endereço, Clínica Vittalis Saúde:/.test(await page.inputValue("textarea")) && /instagram\.com\/vittalissaudeslz/.test(await page.inputValue("textarea")), "📍 Endereço escreve a mensagem do endereço na caixa");
+    await page.fill("textarea", "");
+
     // a Juliana (…0003 = Davi): plano acabando + falta
     await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
     await page.fill("input[aria-label='Buscar paciente']", "davi");
@@ -104,6 +130,11 @@ async function entrar(page) {
     await page.waitForSelector("text=pediatra essa semana", { timeout: 15000 });
     await page.waitForTimeout(800);
     confere((await page.locator("[data-testid=faixa-familia]").count()) === 0, "conversa sem paciente não ganha faixa");
+    await page.click("button:has-text('Cartão de agendamento')");
+    await page.waitForSelector("[data-testid=previa-cartao]");
+    confere(/📁 Cliente: Patrícia Exemplo/.test(await page.locator("[data-testid=previa-cartao]").innerText()) && (await page.locator("text=Falta preencher").count()) === 1, "sem paciente: cartão abre com o nome do cliente e avisa o que falta");
+    await page.keyboard.press("Escape");
+    await page.click("button[aria-label=Fechar]").catch(() => {});
 
     // Integracao no modo de teste
     await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });

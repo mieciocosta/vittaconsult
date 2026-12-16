@@ -47,6 +47,13 @@ Dono/master: Dr. Miécio (fale em PT-BR com ele, com calor e sem jargão). Nasce
 - Testes: `testes/mock-vittamed.cjs` (VittaMed simulado, dados fictícios) e `testes/ponte-ui.cjs` (rodada A = modo de teste, 20 checagens; rodada B = ponte apontando pro mock, 15 checagens; cabeçalho diz como rodar).
 - `lib/datas.ts` ganhou `rotuloData(dia)` pra DIA puro (`@db.Date`) olhando pra frente ("Amanhã", "quinta-feira") sem passar por `new Date(dia)`, que viraria o dia anterior em São Luís.
 
+## 📅 Cartão oficial de agendamento (16/12, etapa escolhida pelo dono: "Cartão de agendamento")
+
+- **Fonte ÚNICA: `lib/cartao.ts`** (módulo puro, sem banco: a tela monta a prévia e o servidor lê o mesmo). Mesmo formato ditado pelo dono no VittaHub: título por assunto (✅ Consulta / Sessão de terapia / Avaliação confirmada; 📌 pré-agendada com a frase que pede o sim; 🔔 Sua consulta é amanhã / é hoje), 📁 Cliente, 👶🏻/🧑🏻 Paciente (adulto = paciente igual ao cliente), 📅 Data com o dia da semana, 🕓 Horário, 💰 Investimento (só quando a atendente põe; Pix/débito = "à vista", crédito/boleto com parcelas), 👩‍⚕️ Profissional (Especialidade), 📍 Local, 📌 Serviço, 📝 Observação, o bloco do ENDEREÇO (só quando é na clínica; `ehNaClinica`), `FECHAMENTO` e `INSTAGRAM` **verbatim** (texto do dono é LEI). NUNCA montar cartão solto em outro lugar. `lerCartao` lê o cartão de volta (não mude os rótulos sem mexer lá); `mensagemEndereco()` nasce do mesmo bloco.
+- Na conversa (`components/chat/folha-cartao.tsx`, botão **📅 Cartão de agendamento** na fileira acima da caixa, junto do **📍 Endereço**): a folha chega PREENCHIDA, nesta ordem: o próximo atendimento do VittaMed (paciente, data, hora, profissional, especialidade, serviço) → o último cartão que circulou na conversa → o paciente da família → só o nome do cliente e hoje. Tipo (confirmado/pré-agendado/é amanhã/é hoje), clínica ou residência, investimento com forma e parcelas, observação, prévia ao vivo e **✍️ Pôr na caixa de escrever**: NADA sai sozinho, a atendente toca em enviar. Não existe lembrete automático aqui (nenhum robô fala com cliente).
+- O VittaMed continua sendo a agenda: o cartão enviado NÃO cria agendamento aqui (a mensagem só fica marcada em `dados.cartao` com data/hora/serviço, pra achar o último que circulou).
+- Testes: `testes/cartao.mjs` (14, `node --experimental-strip-types testes/cartao.mjs`) e os passos do cartão dentro do `testes/ponte-ui.cjs` (rodada A).
+
 ## Telas (primeira versão)
 
 - **Conversas** (`/painel/conversas`, `components/chat/`): lista com 📥 Leads · 💼 Minha carteira · 👥 Meu setor/Equipe · ✅ Resolvidas, busca por nome, VC-0001 ou telefone; conversa aberta (`?c=<id>`) com balões no jeito do WhatsApp (✓ ✓✓ azul), faixa do anúncio de origem, Assumir, Transferir (com setor e recado), Resolver, nome do cliente no toque, nota interna amarela, responder/citar, reação, gravar e ouvir antes de enviar, anexar foto/vídeo/PDF, modelo fora das 24h, `/` pras respostas prontas. No celular, uma tela de cada vez e a cápsula some com a conversa aberta.
@@ -64,7 +71,7 @@ Dono/master: Dr. Miécio (fale em PT-BR com ele, com calor e sem jargão). Nasce
 - Tecnologia e visual: os do VittaGestão ("gostei muito da parte do front"). Stack do VittaHub (Express + React) NÃO foi usada.
 - Modo de teste mockado: feito (acima).
 - Em aberto, perguntado ao dono: nome final (o repositório é `vittaconsult`); número do WhatsApp (novo só de consultas, ou o 7016 do VittaHub, que hoje manda tudo pro VittaHub); se agenda, caixa e prontuário ficam no VittaMed (ponte só de leitura) ou entram aqui; quem é quem na equipe; régua de bônus/metas; Instagram Direct.
-- Feito em 16/12: a ponte com o VittaMed (acima). Próximas etapas sugeridas (pela ordem dos prompts do dono): cartão oficial de agendamento com fonte única; Clientes em Potencial; anúncio de origem com a arte; auditoria rica; Instagram.
+- Feito em 16/12: a ponte com o VittaMed e o cartão oficial de agendamento (acima). Próximas etapas sugeridas (pela ordem dos prompts do dono): Clientes em Potencial; anúncio de origem com a arte; auditoria rica; Instagram.
 
 ## Armadilhas conhecidas
 

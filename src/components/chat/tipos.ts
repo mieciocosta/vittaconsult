@@ -56,7 +56,7 @@ export type PacienteDaConversa = {
   responsavel: string | null;
   profissional: string | null;
   classificacao: string | null;
-  proximo: { dia: string; hora: string; nomeTipo: string; profissional: string | null; status: string } | null;
+  proximo: { dia: string; hora: string; nomeTipo: string; profissional: string | null; especialidade: string | null; status: string } | null;
   ultimo: { dia: string; nomeTipo: string; presenca: string | null } | null;
   plano: { titulo: string; feitas: number; total: number | null; restantes: number | null; acabando: boolean } | null;
   faltasRecentes: number;
