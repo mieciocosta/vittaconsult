@@ -3,13 +3,28 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icone, type NomeIcone } from "./icones";
 import { sair } from "@/app/actions/sessao";
 import TemaBotao from "./tema-botao";
 import Marca from "./marca";
 
 type Item = { href: string; rotulo: string; icone: NomeIcone; cor: string };
+
+/* ⇤ Menu que recolhe (16/12, o dono: "quero um botão de recolher e expandir o menu
+   lateral"): recolhido fica só a coluna de ícones (76 px) com a dica no passar do
+   mouse; a escolha fica no aparelho (vc_menu_recolhido) e vale em todas as telas. */
+const CHAVE_RECOLHIDO = "vc_menu_recolhido";
+const lerRecolhido = () => localStorage.getItem(CHAVE_RECOLHIDO) === "1";
+function assinarRecolhido(cb: () => void) {
+  window.addEventListener("vc-menu-recolhido", cb);
+  window.addEventListener("storage", cb);
+  return () => { window.removeEventListener("vc-menu-recolhido", cb); window.removeEventListener("storage", cb); };
+}
+function gravarRecolhido(v: boolean) {
+  localStorage.setItem(CHAVE_RECOLHIDO, v ? "1" : "0");
+  window.dispatchEvent(new Event("vc-menu-recolhido"));
+}
 
 /* Cada tela com o seu quadradinho colorido, como nos Ajustes do iPhone. */
 const CONVERSAS: Item = { href: "/painel/conversas", rotulo: "Conversas", icone: "conversa", cor: "from-[#34d399] to-[#059669]" };
@@ -58,8 +73,9 @@ export default function MenuLateral({
     return () => window.removeEventListener("vc-nao-lidas", ao);
   }, []);
 
+  const recolhido = useSyncExternalStore(assinarRecolhido, lerRecolhido, () => false);
   const ativo = (href: string) => caminho.startsWith(href);
-  const linha = (item: Item) => {
+  const linha = (item: Item, mini = false) => {
     const sel = ativo(item.href);
     return (
       <Link
@@ -67,42 +83,46 @@ export default function MenuLateral({
         href={item.href}
         aria-current={sel ? "page" : undefined}
         onClick={() => setMaisEm(null)}
-        className={`vc-menu-item flex items-center gap-3 rounded-[14px] px-2.5 py-[8px] text-[15px] font-medium transition duration-200 ease-mola active:scale-[0.98] ${sel ? "bg-botao text-white" : "text-carvao-800 hover:bg-preenche"}`}
+        title={mini ? item.rotulo : undefined}
+        aria-label={mini ? item.rotulo : undefined}
+        className={`vc-menu-item relative flex items-center gap-3 rounded-[12px] py-[7px] text-[15px] font-medium transition duration-200 ease-mola active:scale-[0.98] ${mini ? "justify-center px-0" : "px-2.5"} ${sel ? "bg-botao text-white" : "text-carvao-800 hover:bg-preenche"}`}
       >
         <Quadrado item={item} />
-        <span className="flex-1">{item.rotulo}</span>
+        {mini ? null : <span className="min-w-0 flex-1 truncate">{item.rotulo}</span>}
         {item === CONVERSAS && pendentes > 0 ? (
-          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${sel ? "bg-white/25 text-white" : "bg-rose-500 text-white"}`}>{pendentes}</span>
+          <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${mini ? "absolute -right-0.5 -top-0.5 px-1 text-[10px]" : ""} ${sel ? "bg-white/25 text-white" : "bg-rose-500 text-white"}`}>{pendentes}</span>
         ) : null}
       </Link>
     );
   };
-  const titulo = (t: string) => <p className="mb-1.5 mt-6 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-carvao-400">{t}</p>;
-
-  const lista = (
-    <nav className="flex flex-col gap-0.5">
-      {titulo("Atendimento")}
-      {linha(CONVERSAS)}
-      {linha(POTENCIAIS)}
-      {linha(PACIENTES)}
-      {linha(RESPOSTAS)}
-      {gestao ? (
-        <>
-          {titulo("Gestão")}
-          {linha(ANUNCIOS)}
-        </>
-      ) : null}
-      {administra ? (
-        <>
-          {titulo("Direção")}
-          {linha(EQUIPE)}
-          {linha(CONEXAO)}
-          {linha(INTEGRACAO)}
-          {linha(AUDITORIA)}
-        </>
-      ) : null}
-    </nav>
-  );
+  const montarLista = (mini: boolean) => {
+    const titulo = (t: string) => (mini ? <hr className="mx-3 my-3 border-separador" /> : <p className="mb-1.5 mt-6 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-carvao-400">{t}</p>);
+    return (
+      <nav className={`flex flex-col gap-0.5 ${mini ? "items-stretch" : ""}`}>
+        {mini ? null : titulo("Atendimento")}
+        {linha(CONVERSAS, mini)}
+        {linha(POTENCIAIS, mini)}
+        {linha(PACIENTES, mini)}
+        {linha(RESPOSTAS, mini)}
+        {gestao ? (
+          <>
+            {titulo("Gestão")}
+            {linha(ANUNCIOS, mini)}
+          </>
+        ) : null}
+        {administra ? (
+          <>
+            {titulo("Direção")}
+            {linha(EQUIPE, mini)}
+            {linha(CONEXAO, mini)}
+            {linha(INTEGRACAO, mini)}
+            {linha(AUDITORIA, mini)}
+          </>
+        ) : null}
+      </nav>
+    );
+  };
+  const lista = montarLista(false);
 
   const abas: Item[] = [CONVERSAS, POTENCIAIS, PACIENTES];
   const idx = abas.findIndex((a) => ativo(a.href));
@@ -111,18 +131,30 @@ export default function MenuLateral({
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-dvh w-[16.5rem] shrink-0 flex-col border-r border-separador bg-fundo px-3 pb-4 pt-5 lg:flex">
+      <aside className={`vc-aside sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-separador bg-fundo pb-4 pt-5 lg:flex ${recolhido ? "w-[76px] px-2.5" : "w-[16.5rem] px-3"}`} data-recolhido={recolhido ? "1" : "0"} data-testid="menu-lateral">
+
         {/* uma marca só (16/12, o dono: "logo repetido"): o diamante da Vittalis + o letreiro VittaConsult; a logo inteira fica no login */}
-        <Link href="/painel/conversas" className="mb-5 flex items-center gap-3 px-2.5" aria-label="VittaConsult, da Vittalis Saúde">
+        <Link href="/painel/conversas" className={`mb-5 flex items-center gap-3 ${recolhido ? "justify-center px-0" : "px-2.5"}`} aria-label="VittaConsult, da Vittalis Saúde">
           <span className="vc-diamante flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]">
             <Image src="/marca/icone-branco.png" alt="" width={128} height={128} priority className="h-7 w-7" />
           </span>
-          <Marca />
+          {recolhido ? null : <Marca />}
         </Link>
-        <div className="min-h-0 flex-1 overflow-y-auto pb-4">{lista}</div>
-        <div className="mb-2 flex justify-end">
-          <TemaBotao inicial={tema} />
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4">{recolhido ? montarLista(true) : lista}</div>
+        <div className={`mb-2 flex items-center ${recolhido ? "flex-col gap-1" : "justify-between"}`}>
+          <button type="button" onClick={() => gravarRecolhido(!recolhido)} className="vc-recolher" title={recolhido ? "Expandir o menu" : "Recolher o menu"} aria-label={recolhido ? "Expandir o menu" : "Recolher o menu"} aria-expanded={!recolhido} data-testid="recolher-menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-[17px] w-[17px]"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M9.5 4.5v15" />{recolhido ? <path d="m13.5 10 2 2-2 2" /> : <path d="m16 10-2 2 2 2" />}</svg>
+        </button>
+          <TemaBotao inicial={tema} compacto={recolhido} />
         </div>
+        {recolhido ? (
+          <div className="flex flex-col items-center gap-1">
+            <Link href="/trocar-senha" className="vc-ico" title={`${nome} · trocar senha`} aria-label="Trocar senha"><Icone nome="chave" className="h-[18px] w-[18px]" /></Link>
+            <form action={sair}>
+              <button className="vc-ico perigo" title="Sair" aria-label="Sair"><Icone nome="sair" className="h-[18px] w-[18px]" /></button>
+            </form>
+          </div>
+        ) : (
         <div className="flex items-center gap-2 rounded-2xl bg-superficie px-3 py-2.5 shadow-suave">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-carvao-900">{nome}</p>
@@ -137,6 +169,7 @@ export default function MenuLateral({
             </button>
           </form>
         </div>
+        )}
       </aside>
 
       {/* celular: capsula de vidro */}

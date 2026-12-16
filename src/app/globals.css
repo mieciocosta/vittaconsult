@@ -685,3 +685,65 @@ textarea.campo { min-height: 72px; line-height: 1.4; }
 /* filho de grade nunca força a grade a crescer (lição de 16/12: um `truncate` dentro de um
    cartão da lista de Pacientes esticava a página do celular pra 540 px) */
 .grid > * { min-width: 0; }
+
+/* ─── LINHA iOS (16/12, o dono: "está ficando igual ao GitHub: botão de borda arredondada,
+   botão com nome muito grande; quero uma linha premium, parecida com iOS") ───
+   Botão é retângulo de canto suave (10 px, como os botões do iOS 17), não pílula;
+   o secundário é "tingido" (letra na cor da marca sobre um véu dela), sem borda;
+   ação de rotina vira ícone (.vc-ico) e o resto mora no menu de contexto (.vc-ctx). */
+.botao-primario, .botao-secundario, .botao-fantasma { border-radius: 10px; min-height: 36px; padding: 0 14px; font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; }
+.botao-primario { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 1px 2px rgb(0 0 0 / 0.12); }
+.botao-primario:hover { transform: none; filter: brightness(1.06); }
+.botao-secundario { background: color-mix(in srgb, var(--color-vitta-500) 11%, transparent); color: var(--color-vitta-700); box-shadow: none; }
+.botao-secundario:hover { transform: none; background: color-mix(in srgb, var(--color-vitta-500) 17%, transparent); box-shadow: none; }
+.botao-fantasma { color: var(--color-vitta-600); font-weight: 600; padding: 0 8px; }
+.botao-fantasma:hover { background: color-mix(in srgb, var(--color-vitta-500) 8%, transparent); color: var(--color-vitta-700); }
+.vc-chip { border-radius: 8px; box-shadow: none; background: var(--color-preenche); }
+.vc-chip.sel, .peer:checked + .vc-chip { box-shadow: none; }
+.vc-seg { border-radius: 10px; padding: 2px; }
+.vc-seg > button { border-radius: 8px; }
+
+/* botão de ícone: 34 px, sem fundo; acende no passar do mouse */
+.vc-ico { display: inline-flex; height: 34px; width: 34px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 9px; color: var(--color-carvao-500); transition: background-color 0.15s, color 0.15s, transform 0.2s var(--ease-mola); }
+.vc-ico:hover { background: var(--color-preenche); color: var(--color-carvao-900); }
+.vc-ico:active { transform: scale(0.9); }
+.vc-ico:disabled { opacity: 0.35; }
+.vc-ico.marca { color: var(--color-vitta-600); }
+.vc-ico.marca:hover { background: color-mix(in srgb, var(--color-vitta-500) 12%, transparent); color: var(--color-vitta-700); }
+.vc-ico.perigo:hover { background: rgb(244 63 94 / 0.1); color: rgb(225 29 72); }
+
+/* menu de contexto do iOS: vidro, cantos de 14 px, linhas finas, ícone à direita */
+.vc-ctx { border-radius: 14px; background: color-mix(in srgb, var(--color-superficie) 86%, transparent); -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); box-shadow: 0 0 0 0.5px var(--fio), 0 18px 40px -12px rgb(0 0 0 / 0.35); animation: vc-ctx-entra 0.18s var(--ease-mola); transform-origin: top right; }
+.vc-ctx-item { display: flex; width: 100%; align-items: center; gap: 10px; padding: 11px 14px; font-size: 14.5px; color: var(--color-carvao-900); }
+.vc-ctx-item + .vc-ctx-item { border-top: 0.5px solid var(--color-separador); }
+.vc-ctx-item:hover { background: var(--color-preenche); }
+.vc-ctx-item.perigo { color: rgb(225 29 72); }
+@keyframes vc-ctx-entra { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: scale(1); } }
+
+/* "faltam N" no canto do campo que está chegando no limite */
+.vc-contador { position: absolute; right: 10px; bottom: -17px; font-size: 11px; color: var(--color-carvao-400); }
+.vc-contador.cheio { color: rgb(225 29 72); font-weight: 600; }
+
+/* lista agrupada do iOS (Ajustes): UM cartão, linhas separadas por fio que começa depois do avatar */
+.vc-grupo { border-radius: 14px; background: var(--color-superficie); box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio), var(--sombra-1); overflow: hidden; }
+.vc-grupo > .vc-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 16px; transition: background-color 0.15s; }
+.vc-grupo > .vc-item:hover { background: color-mix(in srgb, var(--color-preenche) 60%, transparent); }
+.vc-grupo > .vc-item + .vc-item::before { content: ""; position: absolute; top: 0; right: 0; left: var(--fio-esq, 16px); border-top: 0.5px solid var(--color-separador); }
+/* marquinha de cor à esquerda (atenção) no lugar da borda grossa */
+.vc-item[data-alerta]::after { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--alerta, rgb(244 63 94)); }
+.vc-item[data-alerta="ambar"] { --alerta: rgb(245 158 11); }
+
+/* etiqueta discreta (setor, código): texto pequeno sobre véu, canto de 6 px */
+.vc-tag { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 1px 6px; font-size: 11px; font-weight: 600; background: var(--color-preenche); color: var(--color-carvao-600); white-space: nowrap; }
+/* cartão de resumo (widget do iOS): número grande, rótulo curto; o escolhido ganha o tom da marca */
+.vc-resumo { display: block; min-width: 0; border-radius: 14px; padding: 12px 14px; text-align: left; background: var(--color-superficie); color: var(--color-carvao-900); box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio); transition: transform 0.2s var(--ease-mola), background-color 0.2s; }
+.vc-resumo:active { transform: scale(0.97); }
+.vc-resumo.sel { background: color-mix(in srgb, var(--color-vitta-500) 13%, var(--color-superficie)); color: var(--color-vitta-700); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-vitta-500) 55%, transparent); }
+/* ⇤ menu lateral que recolhe: o botão mora no pé do menu, ao lado do tema (não espreme a marca) */
+.vc-aside { position: sticky; transition: width 0.3s var(--ease-mola), padding 0.3s var(--ease-mola); }
+.vc-recolher { display: inline-flex; height: 34px; width: 34px; align-items: center; justify-content: center; border-radius: 9px; color: var(--color-carvao-500); transition: background-color 0.15s, color 0.15s; }
+.vc-recolher:hover { background: var(--color-preenche); color: var(--color-carvao-900); }
+/* atalho da conversa (Agendar, Endereço): ícone + uma palavra, canto de 8 px */
+.vc-atalho { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 600; color: var(--color-vitta-700); background: color-mix(in srgb, var(--color-vitta-500) 10%, transparent); transition: background-color 0.15s, transform 0.2s var(--ease-mola); }
+.vc-atalho:hover { background: color-mix(in srgb, var(--color-vitta-500) 16%, transparent); }
+.vc-atalho:active { transform: scale(0.95); }

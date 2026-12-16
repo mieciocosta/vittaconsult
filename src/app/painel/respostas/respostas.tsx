@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { avisar } from "@/components/ilha";
 import { pedir } from "@/components/chat/tipos";
 import { Campo, Escolhas } from "@/components/formulario";
+import { LIMITE } from "@/lib/limites";
 
 /** "Endereço da clínica" → "endereco": o atalho nasce do título (UX, 16/12: menos digitação). */
-const atalhoDe = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 24);
+const atalhoDe = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, LIMITE.atalho);
 
 type Resposta = { id: string; atalho: string; titulo: string; texto: string; setor: "CONSULTAS" | "TERAPIAS" | null };
 
@@ -58,7 +59,7 @@ export default function Respostas() {
           </div>
         ))}
       </div>
-      {podeEditar && !editando ? <button type="button" onClick={() => { setAtalhoMexido(false); setEditando({ atalho: "", titulo: "", texto: "", setor: null }); }} className="botao-primario">＋ Nova resposta pronta</button> : null}
+      {podeEditar && !editando ? <button type="button" onClick={() => { setAtalhoMexido(false); setEditando({ atalho: "", titulo: "", texto: "", setor: null }); }} className="botao-primario">＋ Nova resposta</button> : null}
       {editando ? (
         <div className="cartao space-y-4 p-5" data-testid="form-resposta">
           <div>
@@ -67,12 +68,12 @@ export default function Respostas() {
           </div>
           <div className="vc-grade">
             <Campo rotulo="Título" htmlFor="rp-titulo">
-              <input id="rp-titulo" value={editando.titulo ?? ""} onChange={(e) => setEditando({ ...editando, titulo: e.target.value, atalho: atalhoMexido ? editando.atalho : atalhoDe(e.target.value) })} className="campo" placeholder="Endereço da clínica" autoFocus />
+              <input id="rp-titulo" maxLength={LIMITE.tituloResposta} value={editando.titulo ?? ""} onChange={(e) => setEditando({ ...editando, titulo: e.target.value, atalho: atalhoMexido ? editando.atalho : atalhoDe(e.target.value) })} className="campo" placeholder="Endereço da clínica" autoFocus />
             </Campo>
             <Campo rotulo="Atalho" htmlFor="rp-atalho" dica={editando.atalho ? `Na conversa: /${editando.atalho}` : "Só letras e números, sem espaço"}>
               <div className="flex items-center gap-1">
                 <span className="text-[15px] font-semibold text-carvao-400">/</span>
-                <input id="rp-atalho" value={editando.atalho ?? ""} onChange={(e) => { setAtalhoMexido(true); setEditando({ ...editando, atalho: atalhoDe(e.target.value) }); }} className="campo" placeholder="endereco" />
+                <input id="rp-atalho" maxLength={LIMITE.atalho} value={editando.atalho ?? ""} onChange={(e) => { setAtalhoMexido(true); setEditando({ ...editando, atalho: atalhoDe(e.target.value) }); }} className="campo" placeholder="endereco" />
               </div>
             </Campo>
           </div>
@@ -80,7 +81,7 @@ export default function Respostas() {
             <Escolhas opcoes={[{ v: "CONSULTAS", r: "🩺 Consultas" }, { v: "TERAPIAS", r: "🧩 Terapias" }]} valor={editando.setor ?? ""} limpar onChange={(v) => setEditando({ ...editando, setor: (v || null) as Resposta["setor"] })} />
           </Campo>
           <Campo rotulo="Texto" htmlFor="rp-texto" dica="Vai pra caixa de escrever da atendente: ela confere e envia">
-            <textarea id="rp-texto" value={editando.texto ?? ""} onChange={(e) => setEditando({ ...editando, texto: e.target.value })} rows={5} className="campo" placeholder="Olá! Nosso endereço é…" />
+            <textarea id="rp-texto" maxLength={LIMITE.textoResposta} value={editando.texto ?? ""} onChange={(e) => setEditando({ ...editando, texto: e.target.value })} rows={5} className="campo" placeholder="Olá! Nosso endereço é…" />
           </Campo>
           <div className="vc-acoes">
             <button type="button" onClick={salvar} disabled={!editando.titulo?.trim() || !editando.atalho?.trim() || !editando.texto?.trim()} className="botao-primario">Salvar</button>

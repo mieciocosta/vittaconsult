@@ -6,6 +6,9 @@ import { avisar } from "@/components/ilha";
 import { Campo } from "@/components/formulario";
 import { criarMembro, alternarAtivo, novaProvisoria, mudarCadastro, definirSenha, type EstadoEquipe } from "@/app/actions/equipe";
 import BotaoEquipe from "@/app/painel/integracao/botao-equipe";
+import { BotaoIcone, MenuAcoes } from "@/components/formulario";
+import { LIMITE } from "@/lib/limites";
+import { mascaraCpfOuEmail, soDigitos } from "@/lib/mascaras";
 
 type Membro = { id: string; nome: string; email: string; emailVittamed?: string | null; importadoDe?: string | null; papel: string; setores: string[]; cor: string; ativo: boolean; senhaTrocada: boolean; conversas: number };
 const PAPEIS: Record<string, string> = { MASTER: "Direção", GESTAO: "Gestão", SUPERVISAO: "Supervisão do setor", ATENDENTE: "Atendente" };
@@ -55,16 +58,16 @@ export default function Equipe({ euId, equipe, pontePronta = false }: { euId: st
           const eu = u.id === euId;
           const primeiro = u.nome.split(" ")[0];
           return (
-            <div key={u.id} className={`cartao p-4 ${u.ativo ? "" : "opacity-60"}`} data-testid="pessoa">
+            <div key={u.id} className={`vc-grupo relative p-4 ${u.ativo ? "" : "opacity-60"}`} data-testid="pessoa">
               {/* 1) quem é */}
               <div className="flex items-start gap-3">
                 <Avatar nome={u.nome} cor={u.cor} tamanho={44} />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 pr-20">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <p className="min-w-0 break-words text-[16px] font-semibold leading-tight text-carvao-900">{u.nome}</p>
-                    {eu ? <span className="shrink-0 rounded-full bg-preenche px-2 py-0.5 text-[11px] font-semibold text-carvao-500">você</span> : null}
-                    {u.importadoDe === "vittamed" ? <span className="shrink-0 rounded-full bg-vitta-500/12 px-2 py-0.5 text-[11px] font-semibold text-vitta-700" title="Acesso criado a partir da equipe do VittaMed; entra com o CPF e a senha de lá">🩺 do VittaMed</span> : null}
-                    {!u.ativo ? <span className="shrink-0 rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-700">desligada</span> : null}
+                    {eu ? <span className="vc-tag shrink-0">você</span> : null}
+                    {u.importadoDe === "vittamed" ? <span className="vc-tag shrink-0 !text-vitta-700" title="Acesso criado a partir da equipe do VittaMed; entra com o CPF e a senha de lá">🩺 do VittaMed</span> : null}
+                    {!u.ativo ? <span className="vc-tag shrink-0 !text-rose-700">desligada</span> : null}
                   </div>
                   <p className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-carvao-500">
                     <span className="min-w-0 break-all">{u.email}</span>
@@ -103,35 +106,34 @@ export default function Equipe({ euId, equipe, pontePronta = false }: { euId: st
                 <Campo rotulo="🩺 Login no VittaMed" dica="O CPF (ou e-mail) com que entra lá. Vazio = o e-mail daqui." htmlFor={`vm-${u.id}`}>
                   <input
                     id={`vm-${u.id}`}
-                    type="text" inputMode="email" defaultValue={u.emailVittamed ?? ""} placeholder="CPF como no VittaMed" disabled={!u.ativo}
+                    type="text" inputMode="email" defaultValue={mascaraCpfOuEmail(u.emailVittamed ?? "")} placeholder="000.000.000-00" disabled={!u.ativo}
                     data-testid={`email-vittamed-${u.id}`}
-                    className="campo"
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v === (u.emailVittamed ?? "")) return; iniciar(async () => { const r = await mudarCadastro(u.id, { emailVittamed: v }); if (r && "erro" in r && r.erro) { avisar(r.erro); return; } avisar(v ? `A ficha de ${primeiro} abre logada com esse login` : "Volta a usar o e-mail daqui"); }); }}
+                    className="campo" maxLength={LIMITE.email}
+                    onChange={(e) => { e.target.value = mascaraCpfOuEmail(e.target.value); }}
+                    onBlur={(e) => { const bruto = e.target.value.trim(); const v = /@/.test(bruto) ? bruto : soDigitos(bruto); if (v === (u.emailVittamed ?? "")) return; iniciar(async () => { const r = await mudarCadastro(u.id, { emailVittamed: v }); if (r && "erro" in r && r.erro) { avisar(r.erro); return; } avisar(v ? `A ficha de ${primeiro} abre logada com esse login` : "Volta a usar o e-mail daqui"); }); }}
                   />
                 </Campo>
               </div>
 
-              {/* 3) ações */}
-              {u.ativo ? (
-                <div className="vc-acoes mt-3 border-t border-separador pt-3">
-                  {definindo === u.id ? (
-                    <form className="vc-acoes" onSubmit={(e) => { e.preventDefault(); const v = senhaNova; iniciar(async () => { const r = await definirSenha(u.id, v); if (r.erro) { avisar(r.erro); return; } avisar(r.ok ?? "Senha definida"); setDefinindo(null); setSenhaNova(""); }); }}>
-                      <input type="password" autoComplete="new-password" value={senhaNova} onChange={(e) => setSenhaNova(e.target.value)} placeholder="Senha nova (8 ou mais)" className="campo w-[220px] max-w-full" data-testid={`senha-nova-${u.id}`} autoFocus aria-label={`Senha nova de ${primeiro}`} />
-                      <button type="submit" className="botao-primario" disabled={senhaNova.length < 8}>Gravar</button>
-                      <button type="button" className="botao-fantasma" onClick={() => { setDefinindo(null); setSenhaNova(""); }}>Cancelar</button>
-                    </form>
-                  ) : (
-                    /* 🔑 Definir senha: a direção digita a senha de qualquer conta, a própria inclusive (16/12); nunca passa pelo código */
-                    <button type="button" onClick={() => { setDefinindo(u.id); setSenhaNova(""); }} className="botao-secundario" data-testid={`definir-senha-${u.id}`}>🔑 Definir senha</button>
-                  )}
-                  {!eu ? <button type="button" onClick={() => iniciar(async () => setProvisoria(await novaProvisoria(u.id)))} className="botao-fantasma">Nova senha provisória</button> : null}
-                  {!eu ? <button type="button" onClick={() => iniciar(async () => { await alternarAtivo(u.id); avisar(`${primeiro} desligada do sistema`); })} className="botao-fantasma text-rose-600">Desligar</button> : null}
-                </div>
-              ) : (
-                <div className="vc-acoes mt-3 border-t border-separador pt-3">
-                  <button type="button" onClick={() => iniciar(async () => { await alternarAtivo(u.id); avisar(`${primeiro} religada`); })} className="botao-secundario text-emerald-700">Religar</button>
-                </div>
-              )}
+              {/* 3) ações: a de rotina é ícone, o resto mora no ⋯ (linha iOS, 16/12) */}
+              <div className="absolute right-3 top-3 flex items-center">
+                {u.ativo ? <BotaoIcone icone="chave" dica="Definir a senha" onClick={() => { setDefinindo(definindo === u.id ? null : u.id); setSenhaNova(""); }} testid={`definir-senha-${u.id}`} /> : null}
+                <MenuAcoes
+                  itens={[
+                    { rotulo: "Definir a senha", icone: "chave", onClick: () => { setDefinindo(u.id); setSenhaNova(""); }, oculto: !u.ativo },
+                    { rotulo: "Gerar senha provisória", icone: "volta", onClick: () => iniciar(async () => setProvisoria(await novaProvisoria(u.id))), oculto: eu || !u.ativo },
+                    { rotulo: "Religar o acesso", icone: "check", onClick: () => iniciar(async () => { await alternarAtivo(u.id); avisar(`${primeiro} religada`); }), oculto: u.ativo },
+                    { rotulo: "Desligar o acesso", icone: "sair", perigo: true, onClick: () => iniciar(async () => { await alternarAtivo(u.id); avisar(`${primeiro} desligada do sistema`, { desfazer: async () => { await alternarAtivo(u.id); } }); }), oculto: eu || !u.ativo },
+                  ]}
+                />
+              </div>
+              {definindo === u.id ? (
+                <form className="vc-acoes mt-3 border-t border-separador pt-3" onSubmit={(e) => { e.preventDefault(); const v = senhaNova; iniciar(async () => { const r = await definirSenha(u.id, v); if (r.erro) { avisar(r.erro); return; } avisar(r.ok ?? "Senha definida"); setDefinindo(null); setSenhaNova(""); }); }}>
+                  <input type="password" autoComplete="new-password" value={senhaNova} onChange={(e) => setSenhaNova(e.target.value.slice(0, LIMITE.senha))} maxLength={LIMITE.senha} placeholder="Senha nova (8 ou mais)" className="campo w-[240px] max-w-full" data-testid={`senha-nova-${u.id}`} autoFocus aria-label={`Senha nova de ${primeiro}`} />
+                  <button type="submit" className="botao-primario" disabled={senhaNova.length < 8}>Gravar</button>
+                  <button type="button" className="botao-fantasma" onClick={() => { setDefinindo(null); setSenhaNova(""); }}>Cancelar</button>
+                </form>
+              ) : null}
             </div>
           );
         })}
@@ -139,7 +141,7 @@ export default function Equipe({ euId, equipe, pontePronta = false }: { euId: st
 
       {!novo ? (
         <div className="vc-acoes">
-          <button type="button" onClick={() => setNovo(true)} className="botao-primario">＋ Adicionar alguém da equipe</button>
+          <button type="button" onClick={() => setNovo(true)} className="botao-primario" title="Adicionar alguém da equipe">＋ Nova pessoa</button>
           {pontePronta ? <BotaoEquipe pronta compacto /> : null}
         </div>
       ) : (
@@ -150,10 +152,10 @@ export default function Equipe({ euId, equipe, pontePronta = false }: { euId: st
           </div>
           <div className="vc-grade">
             <Campo rotulo="Nome completo" htmlFor="np-nome">
-              <input id="np-nome" name="nome" required className="campo" placeholder="Ana Clara Silva" value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} autoFocus />
+              <input id="np-nome" name="nome" required maxLength={LIMITE.nome} className="campo" placeholder="Ana Clara Silva" value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} autoFocus />
             </Campo>
             <Campo rotulo="Login" htmlFor="np-email" dica={login ? `Entra como ${login}@vittalissaude.com.br` : "Nasce do nome; mude se quiser"}>
-              <input id="np-email" name="email" required className="campo" placeholder="ana.silva" value={login} onChange={(e) => setLoginNovo(e.target.value)} />
+              <input id="np-email" name="email" required maxLength={LIMITE.login} className="campo" placeholder="ana.silva" value={login} onChange={(e) => setLoginNovo(e.target.value)} />
             </Campo>
             <Campo rotulo="Papel" htmlFor="np-papel">
               <select id="np-papel" name="papel" defaultValue="ATENDENTE" className="campo">

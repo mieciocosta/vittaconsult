@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { rotuloData } from "@/lib/datas";
+import { Avatar } from "@/components/ui";
+import { Icone } from "@/components/icones";
+import { BotaoIcone } from "@/components/formulario";
+import { LIMITE } from "@/lib/limites";
 
 export type PacienteLista = {
   id: string;
@@ -64,66 +68,58 @@ export default function Pacientes({ lista, hoje }: { lista: PacienteLista[]; hoj
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por paciente, responsável, profissional ou bairro…" className="campo min-w-[240px] flex-1" aria-label="Buscar paciente" />
+      <div className="mb-3 flex items-center gap-2">
+        <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-preenche px-3">
+          <Icone nome="busca" className="h-[17px] w-[17px] shrink-0 text-carvao-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value.slice(0, LIMITE.busca))} maxLength={LIMITE.busca} placeholder="Paciente, responsável, profissional ou bairro" className="w-full min-w-0 bg-transparent text-[15px] text-carvao-900 outline-none placeholder:text-carvao-400" aria-label="Buscar paciente" />
+        </label>
       </div>
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap gap-1.5">
         {chips.map(([f, r]) => (
-          <button key={f} type="button" onClick={() => setFiltro(f)} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold transition active:scale-95 ${filtro === f ? "bg-botao text-white" : "bg-preenche text-carvao-700"}`}>
-            {r} <span className="opacity-70">{contagens[f]}</span>
+          <button key={f} type="button" onClick={() => setFiltro(f)} className={`vc-chip px-2.5 py-1.5 text-[13px] ${filtro === f ? "sel" : ""}`}>
+            {r} <span className="opacity-60">{contagens[f]}</span>
           </button>
         ))}
       </div>
       {visiveis.length === 0 ? (
-        <p className="cartao p-6 text-center text-[14px] text-carvao-500">Nenhum paciente aqui.</p>
+        <p className="vc-grupo p-6 text-center text-[14px] text-carvao-500">Nenhum paciente aqui.</p>
       ) : (
-        <ul className="grid gap-2">
-          {visiveis.map((p) => (
-            <li key={p.id} className={`cartao flex flex-wrap items-center gap-3 px-4 py-3 ${p.plano?.acabando || p.faltas > 0 ? "border-l-4 border-amber-500" : ""}`} data-testid="paciente">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold text-carvao-900">
-                  {p.nome}
-                  {p.idade ? <span className="font-normal text-carvao-500"> · {p.idade}</span> : null}
-                </p>
-                <p className="truncate text-[13px] text-carvao-500">
-                  {[p.responsavel ? `👤 ${p.responsavel}` : null, p.profissional ? `🧑‍⚕️ ${p.profissional}` : null, p.bairro, p.classificacao].filter(Boolean).join(" · ")}
-                </p>
-                <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-carvao-700">
-                  {p.proximo ? (
-                    <span>
-                      📅 {rotuloData(p.proximo.dia)} às {p.proximo.hora} · {p.proximo.nomeTipo}
-                    </span>
-                  ) : (
-                    <span className="text-carvao-400">📅 sem atendimento marcado</span>
-                  )}
-                  {p.plano ? (
-                    <span className={p.plano.acabando ? "font-semibold text-amber-700" : ""}>
-                      🧩 sessão {p.plano.feitas}
-                      {p.plano.total ? `/${p.plano.total}` : ""}
-                      {p.plano.acabando ? " · acabando" : ""}
-                    </span>
-                  ) : null}
-                  {p.faltas > 0 ? <span className="font-semibold text-amber-700">⚠️ {p.faltas} falta{p.faltas > 1 ? "s" : ""}</span> : null}
-                </p>
-              </div>
-              {/* no celular os botões descem pra linha de baixo (senão a página estourava pra 540 px) */}
-              <div className="vc-acoes basis-full sm:basis-auto sm:shrink-0">
-                {p.link ? (
-                  <a href={p.link} target="_blank" rel="noreferrer" className="botao-secundario text-[13px]">
-                    Ficha ↗
-                  </a>
-                ) : null}
+        <div className="vc-grupo" style={{ "--fio-esq": "64px" } as React.CSSProperties}>
+          {visiveis.map((p) => {
+            const corpo = (
+              <>
+                <Avatar nome={p.nome} cor={p.plano?.acabando || p.faltas > 0 ? "#f59e0b" : "#0a9ea8"} tamanho={36} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="truncate text-[15px] font-semibold text-carvao-900">{p.nome}</span>
+                    {p.idade ? <span className="shrink-0 text-[13px] text-carvao-500">{p.idade}</span> : null}
+                  </span>
+                  <span className="block truncate text-[13px] text-carvao-500">{[p.responsavel, p.profissional, p.bairro, p.classificacao].filter(Boolean).join(" · ")}</span>
+                  <span className="mt-0.5 flex min-w-0 flex-wrap gap-x-2.5 text-[12.5px] text-carvao-700">
+                    {p.proximo ? <span>📅 {rotuloData(p.proximo.dia)} às {p.proximo.hora} · {p.proximo.nomeTipo}</span> : <span className="text-carvao-400">sem atendimento marcado</span>}
+                    {p.plano ? <span className={p.plano.acabando ? "font-semibold text-amber-700" : ""}>sessão {p.plano.feitas}{p.plano.total ? `/${p.plano.total}` : ""}{p.plano.acabando ? " · acabando" : ""}</span> : null}
+                    {p.faltas > 0 ? <span className="font-semibold text-amber-700">{p.faltas} falta{p.faltas > 1 ? "s" : ""}</span> : null}
+                    {!p.conversaId ? <span className="vc-tag">sem conversa</span> : null}
+                  </span>
+                </span>
+              </>
+            );
+            return (
+              <div key={p.id} className="vc-item" data-alerta={p.plano?.acabando || p.faltas > 0 ? "ambar" : undefined} data-testid="paciente">
+                {/* a linha inteira abre a conversa da família; a ficha do VittaMed fica no ícone */}
                 {p.conversaId ? (
-                  <Link href={`/painel/conversas?c=${p.conversaId}`} className="botao-primario text-[13px]">
-                    💬 Abrir conversa
-                  </Link>
+                  <Link href={`/painel/conversas?c=${p.conversaId}`} className="flex min-w-0 flex-1 items-center gap-3" title="Abrir conversa" aria-label={`Abrir conversa de ${p.nome}`}>{corpo}</Link>
                 ) : (
-                  <span className="rounded-full bg-preenche px-3 py-1.5 text-[12px] text-carvao-500">sem conversa</span>
+                  <div className="flex min-w-0 flex-1 items-center gap-3">{corpo}</div>
                 )}
+                <div className="flex shrink-0 items-center">
+                  {p.link ? <BotaoIcone icone="arquivo" dica="Ficha no VittaMed (abre já logada)" href={p.link} testid="ficha" /> : null}
+                  {p.conversaId ? <Link href={`/painel/conversas?c=${p.conversaId}`} className="vc-ico marca" title="Abrir conversa" aria-label="Abrir conversa"><Icone nome="conversa" className="h-[18px] w-[18px]" /></Link> : null}
+                </div>
               </div>
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+        </div>
       )}
     </>
   );

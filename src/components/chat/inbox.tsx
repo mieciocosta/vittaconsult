@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icone } from "../icones";
+import { LIMITE } from "@/lib/limites";
 import { Avatar } from "../ui";
 import { avisar } from "../ilha";
 import ConversaAberta from "./conversa";
@@ -257,7 +258,7 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
           {demo ? <p className="mt-1 rounded-xl bg-roxo/10 px-3 py-1.5 text-[12px] font-medium text-roxo">🧪 Modo de teste: clientes fictícios e a Meta simulada. Nada sai pra WhatsApp nenhum.</p> : null}
           <label className="mt-3 flex h-10 items-center gap-2 rounded-xl bg-preenche px-3">
             <Icone nome="busca" className="h-[18px] w-[18px] text-carvao-400" />
-            <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, VC-0001 ou telefone" className="w-full bg-transparent text-[15px] text-carvao-900 outline-none placeholder:text-carvao-400" />
+            <input value={busca} maxLength={LIMITE.busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, VC-0001 ou telefone" className="w-full bg-transparent text-[15px] text-carvao-900 outline-none placeholder:text-carvao-400" />
             {busca ? <button type="button" onClick={() => setBusca("")} aria-label="Limpar"><Icone nome="fechar" className="h-4 w-4 text-carvao-400" /></button> : null}
           </label>
           <div className="vc-seg mt-3 flex gap-0.5">

@@ -39,7 +39,7 @@ export default function FormularioSenha() {
         <label htmlFor="atual" className="mb-1.5 block text-[13px] font-medium text-carvao-700">
           Senha atual
         </label>
-        <input id="atual" name="atual" type={ver ? "text" : "password"} autoComplete="current-password" required className="campo" />
+        <input id="atual" name="atual" type={ver ? "text" : "password"} autoComplete="current-password" required maxLength={64} className="campo" />
       </div>
       <div>
         <label htmlFor="nova" className="mb-1.5 block text-[13px] font-medium text-carvao-700">
@@ -52,6 +52,7 @@ export default function FormularioSenha() {
           autoComplete="new-password"
           required
           minLength={8}
+          maxLength={64}
           value={nova}
           onChange={(e) => setNova(e.target.value)}
           className="campo"
@@ -69,7 +70,7 @@ export default function FormularioSenha() {
         <label htmlFor="confirma" className="mb-1.5 block text-[13px] font-medium text-carvao-700">
           Repita a senha nova
         </label>
-        <input id="confirma" name="confirma" type={ver ? "text" : "password"} autoComplete="new-password" required className="campo" />
+        <input id="confirma" name="confirma" type={ver ? "text" : "password"} autoComplete="new-password" required maxLength={64} className="campo" />
       </div>
       <label className="flex items-center gap-2 text-[13px] text-carvao-500">
         <input type="checkbox" checked={ver} onChange={(e) => setVer(e.target.checked)} className="h-4 w-4 accent-vitta-500" />

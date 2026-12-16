@@ -5,6 +5,8 @@ import type { Conversa, Familia, Mensagem } from "./tipos";
 import { pedir } from "./tipos";
 import { montarCartao, lerCartao, numBR, LOCAL_CLINICA, diaDaSemana, type DadosCartao, type TipoCartao } from "@/lib/cartao";
 import { hojeISO } from "@/lib/datas";
+import { LIMITE } from "@/lib/limites";
+import { mascaraDinheiro } from "@/lib/mascaras";
 import { Campo, Escolhas, Segmento, Contador, Etapa } from "@/components/formulario";
 
 /**
@@ -87,7 +89,7 @@ function inicial(conversa: Conversa, familia: Familia | undefined, mensagens: Me
         emCasa,
         endereco: emCasa ? String(c.local).replace(/^na resid[êe]ncia:?\s*/i, "") : "",
         servico: c.servico ?? "",
-        investimento: c.investimento != null ? String(c.investimento).replace(".", ",") : "",
+        investimento: c.investimento != null ? mascaraDinheiro(Number(c.investimento).toFixed(2)) : "",
         forma: c.formaPagamento ?? "",
         parcelas: Number(c.parcelas) || 1,
         observacao: c.observacao ?? "",
@@ -177,7 +179,7 @@ export default function FolhaCartao({ conversa, familia, mensagens, onFechar, on
             <Etapa n={1} titulo="Quem" />
             <div className="vc-grade">
               <Campo rotulo="Cliente (quem recebe)" htmlFor="ct-cliente">
-                <input id="ct-cliente" value={c.cliente} onChange={m("cliente")} className="campo" placeholder="Nome da mãe ou do responsável" />
+                <input id="ct-cliente" value={c.cliente} onChange={m("cliente")} maxLength={LIMITE.nome} className="campo" placeholder="Nome da mãe ou do responsável" />
               </Campo>
               <Campo rotulo="Paciente" opcional dica={pacientes.length ? "Do VittaMed, pelo telefone desta conversa" : "Deixe em branco se for o próprio cliente"}>
                 {pacientes.length && !outroPaciente ? (
@@ -188,7 +190,7 @@ export default function FolhaCartao({ conversa, familia, mensagens, onFechar, on
                     onChange={(v) => (v === OUTRO ? (setOutroPaciente(true), pat({ paciente: "" })) : pat({ paciente: v }))}
                   />
                 ) : (
-                  <input value={c.paciente} onChange={m("paciente")} className="campo" placeholder="Nome da criança (ou o próprio cliente)" autoFocus={outroPaciente} />
+                  <input value={c.paciente} onChange={m("paciente")} maxLength={LIMITE.nome} className="campo" placeholder="Nome da criança (ou o próprio cliente)" autoFocus={outroPaciente} />
                 )}
               </Campo>
             </div>
@@ -223,7 +225,7 @@ export default function FolhaCartao({ conversa, familia, mensagens, onFechar, on
               {!outroServico ? (
                 <Escolhas opcoes={[...servicos.map((s) => ({ v: s, r: s })), { v: OUTRO, r: "＋ Outro" }]} valor={servicoNaLista ? servicos.find((s) => s.toLowerCase() === c.servico.trim().toLowerCase()) ?? "" : ""} onChange={(v) => (v === OUTRO ? (setOutroServico(true), pat({ servico: "" })) : pat({ servico: v }))} testid="cartao-servico" />
               ) : (
-                <input value={c.servico} onChange={m("servico")} className="campo" placeholder="Consulta de Neuropediatria, Sessão de fono…" autoFocus />
+                <input value={c.servico} onChange={m("servico")} maxLength={LIMITE.servico} className="campo" placeholder="Consulta de Neuropediatria, Sessão de fono…" autoFocus />
               )}
             </Campo>
             <Campo rotulo="Profissional" opcional dica={profs.length ? "A especialidade entra sozinha" : undefined}>
@@ -237,23 +239,23 @@ export default function FolhaCartao({ conversa, familia, mensagens, onFechar, on
                 />
               ) : (
                 <div className="vc-grade">
-                  <input value={c.profissional} onChange={m("profissional")} className="campo" placeholder="Dra. Nome" autoFocus={outroProf} />
-                  <input value={c.especialidade} onChange={m("especialidade")} className="campo" placeholder="Especialidade" />
+                  <input value={c.profissional} onChange={m("profissional")} maxLength={LIMITE.profissional} className="campo" placeholder="Dra. Nome" autoFocus={outroProf} />
+                  <input value={c.especialidade} onChange={m("especialidade")} maxLength={LIMITE.especialidade} className="campo" placeholder="Especialidade" />
                 </div>
               )}
             </Campo>
             <Campo rotulo="Onde vai ser">
               <Segmento opcoes={[{ v: "clinica", r: "🏥 Na clínica" }, { v: "casa", r: "🏠 Na residência" }]} valor={c.emCasa ? "casa" : "clinica"} onChange={(v) => pat({ emCasa: v === "casa" })} />
-              {c.emCasa ? <input value={c.endereco} onChange={m("endereco")} className="campo mt-2" placeholder="Endereço da família (opcional)" /> : null}
+              {c.emCasa ? <input value={c.endereco} onChange={m("endereco")} maxLength={LIMITE.endereco} className="campo mt-2" placeholder="Endereço da família (opcional)" /> : null}
             </Campo>
 
             <Etapa n={4} titulo="Pagamento e observação" dica="opcional" />
             {!comPagamento ? (
-              <button type="button" onClick={() => setComPagamento(true)} className="vc-chip self-start px-3 py-1.5 text-[13px]" data-testid="cartao-com-pagamento">💰 Pôr o investimento no cartão</button>
+              <button type="button" onClick={() => setComPagamento(true)} className="vc-chip self-start px-3 py-1.5 text-[13px]" data-testid="cartao-com-pagamento">＋ Investimento</button>
             ) : (
               <div className="vc-grade">
-                <Campo rotulo="Investimento" erro={invRuim ? "Valor não entendido: escreva como 1.500,00" : null} dica={inv != null ? `Vai sair: R$ ${inv.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "Sem valor, a linha não aparece"}>
-                  <input value={c.investimento} onChange={m("investimento")} inputMode="decimal" className="campo" placeholder="1.500,00" autoFocus={!c.investimento} />
+                <Campo rotulo="Investimento" erro={invRuim ? "Valor não entendido" : null} dica={inv != null ? `R$ ${inv.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · digite só os números` : "Digite só os números: 35000 vira 350,00"}>
+                  <input value={c.investimento} onChange={(e) => pat({ investimento: mascaraDinheiro(e.target.value) })} maxLength={LIMITE.valor} inputMode="numeric" className="campo" placeholder="0,00" autoFocus={!c.investimento} />
                 </Campo>
                 <Campo rotulo="Forma de pagamento">
                   <Escolhas opcoes={FORMAS.map((f) => ({ v: f, r: f }))} valor={c.forma} limpar onChange={(v) => pat({ forma: v, parcelas: /Crédito|Boleto/.test(v) ? c.parcelas : 1 })} testid="cartao-forma" />
@@ -267,7 +269,7 @@ export default function FolhaCartao({ conversa, familia, mensagens, onFechar, on
             )}
             <Campo rotulo="Observação" opcional dica="Vai no cartão do cliente">
               <Escolhas tamanho="sm" opcoes={OBSERVACOES.map((o) => ({ v: o, r: o }))} valor={OBSERVACOES.includes(c.observacao) ? c.observacao : ""} limpar onChange={(v) => pat({ observacao: v })} />
-              <textarea value={c.observacao} onChange={m("observacao")} rows={2} className="campo mt-2" placeholder="Ou escreva a sua" />
+              <textarea value={c.observacao} onChange={m("observacao")} maxLength={LIMITE.observacao} rows={2} className="campo mt-2" placeholder="Ou escreva a sua" />
             </Campo>
           </div>
           <div className="flex min-h-0 flex-col lg:sticky lg:top-0 lg:max-h-[calc(94dvh-150px)] lg:self-start">
@@ -278,8 +280,8 @@ export default function FolhaCartao({ conversa, familia, mensagens, onFechar, on
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separador px-5 py-3 pb-[calc(12px+env(safe-area-inset-bottom,0px))]">
           <p className={`min-w-0 text-[12px] ${falta.length || invRuim ? "text-amber-700" : "text-emerald-700"}`}>{falta.length ? `Falta preencher: ${falta.join(", ")}` : invRuim ? "Confira o valor do investimento" : "✅ Tudo preenchido"}</p>
           <div className="vc-acoes">
-            <button type="button" onClick={() => navigator.clipboard?.writeText(texto).catch(() => {})} className="botao-secundario">📋 Copiar</button>
-            <button type="button" disabled={falta.length > 0 || invRuim} onClick={() => onUsar(texto)} className="botao-primario disabled:opacity-50">✍️ Pôr na caixa de escrever</button>
+            <button type="button" onClick={() => navigator.clipboard?.writeText(texto).catch(() => {})} className="botao-secundario">Copiar</button>
+            <button type="button" disabled={falta.length > 0 || invRuim} onClick={() => onUsar(texto)} className="botao-primario disabled:opacity-50" title="O cartão vai pra caixa de escrever; você confere e envia">Usar o cartão</button>
           </div>
         </div>
       </div>

@@ -10,6 +10,17 @@ Pra quem desenha, desenvolve, testa e prioriza (UX, dev, QA e PO). Nasceu em 16/
 
 E a regra da casa que não muda: **nada sai pro cliente sozinho**. Todo texto montado vai pra caixa de escrever e a pessoa toca em enviar.
 
+## 1.1 A linha visual: iOS, não GitHub (16/12)
+
+O dono, com o print dos Clientes em Potencial: *"está ficando igual ao GitHub: botões de borda arredondada, botões com nome muito grande; quero uma linha premium, parecida com iOS"*. Daí as regras:
+
+- **Botão é retângulo de canto suave (10 px), não pílula.** Altura 36 px, texto de 1 ou 2 palavras ("Responder", "Usar o cartão", "Nova pessoa"). O nome inteiro vai na dica (`title`).
+- **Uma ação principal por linha.** O resto é ÍCONE com dica (`BotaoIcone`) ou mora no menu ⋯ (`MenuAcoes`, o menu de contexto do iOS: vidro, linhas finas, ícone à direita, a ação perigosa em vermelho no fim).
+- **A linha inteira abre o item** (conversa, paciente). Não precisa de botão "Abrir".
+- **Lista é agrupada** (`.vc-grupo` + `.vc-item`, como os Ajustes do iPhone): um cartão só, linhas separadas por fio fino; atenção é uma marquinha de cor à esquerda (`data-alerta`), não borda grossa.
+- **Secundário é tingido** (letra na cor da marca sobre um véu dela), sem borda; **etiqueta** é `.vc-tag` (canto de 6 px), não pílula colorida.
+- **Emoji não decora botão.** Ícone de traço fino (`components/icones.tsx`).
+
 ## 2. Peças de formulário (o dev usa, não reinventa)
 
 Tudo em `src/components/formulario.tsx`:
@@ -23,6 +34,10 @@ Tudo em `src/components/formulario.tsx`:
 | `Etapa` (1 · Quem) | formulário com mais de 5 campos: numera as partes | wizard com "Próximo": mais cliques |
 | `.vc-grade` | qualquer conjunto de campos lado a lado | `grid-cols-2` fixo (espreme no celular) |
 | `.vc-acoes` | a fileira de botões no pé | `flex` sem `wrap` |
+| `BotaoIcone` | ação de rotina numa linha (ficha, abrir, senha) | pílula com frase |
+| `MenuAcoes` (⋯) | ações raras ou perigosas (tirar da lista, desligar) | fileira de 5 botões |
+| `Entrada` / `maxLength` | TODO campo de digitar, com o número de `lib/limites.ts` | campo sem limite |
+| máscara (`lib/mascaras.ts`) | CPF, telefone, dinheiro (digita 35000 = 350,00), CPF ou e-mail | o usuário digitar pontos e traços |
 
 Regras de CSS que valem pra tudo (fim do `globals.css`, bloco "FORMULÁRIOS QUE NÃO CORTAM"):
 - `.campo` tem `min-width: 0`, reticências e 42 px de altura; `date`/`time` têm 150 px no mínimo.
@@ -40,7 +55,7 @@ Regras de CSS que valem pra tudo (fim do `globals.css`, bloco "FORMULÁRIOS QUE 
 ## 4. Checklist de QA (antes de dizer que a tela está pronta)
 
 1. `npx tsc --noEmit && npx eslint src && npm run build` (o build NÃO pega erro de execução).
-2. `node testes/ux-ui.cjs`: abre as 13 telas em celular (390), tablet (820) e computador (1380) e acusa corte, estouro e campo estreito. Tem que terminar em ✅. Exceção justificada = `data-ux-ok="motivo"` no elemento.
+2. `node testes/ux-ui.cjs`: abre as 13 telas em celular (390), tablet (820) e computador (1380) e acusa corte, estouro, campo estreito e **campo sem limite de caracteres**. Tem que terminar em ✅. Exceção justificada = `data-ux-ok="motivo"` no elemento.
 3. Contar toques: o caminho feliz do cartão de agendamento com dado do VittaMed = 1 toque (abrir) + 1 toque (pôr na caixa) + 1 toque (enviar). Sem dado do VittaMed, nenhum campo além de Cliente e, se for o caso, "Outro", pede teclado.
 4. Celular de verdade (ou `isMobile` no Chromium): a caixa de escrever e o botão principal da folha ficam dentro da tela com o teclado fechado.
 5. Tema escuro: rótulo, dica e chip selecionado continuam legíveis (as cores vêm dos tokens; não use `bg-white` nem `dark:`).
@@ -52,5 +67,7 @@ Regras de CSS que valem pra tudo (fim do `globals.css`, bloco "FORMULÁRIOS QUE 
 - Tempo entre abrir a conversa e o cartão ir pra caixa (olhar na Auditoria: `abriu_conversa` → `enviou_cartao`).
 
 ## 6. Histórico
+
+- 16/12 (2ª rodada): linha iOS no lugar da cara de GitHub (botões de canto de 10 px e rótulo curto, `BotaoIcone`, `MenuAcoes`, listas agrupadas em Potenciais, Pacientes e Equipe); limite em todo campo (`lib/limites.ts`, o servidor usa os mesmos números com `cabe`) e máscaras (`lib/mascaras.ts`); menu lateral que recolhe (`vc_menu_recolhido`). Por ordem do dono, daqui pra frente as mudanças são SÓ no VittaConsult.
 
 - 16/12: nasce o guia. Cartão de agendamento refeito em 4 etapas de toque (paciente, data, horário, serviço, profissional e profissional vêm do VittaMed; `GET /api/agenda-opcoes`); Equipe em cartões; Respostas com atalho nascido do título; Transferir com recados prontos; teste `ux-ui.cjs` achou e consertou Pacientes e Anúncios estourando no celular.

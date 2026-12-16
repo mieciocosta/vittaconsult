@@ -30,7 +30,7 @@ export default function BotaoEquipe({ pronta, compacto = false }: { pronta: bool
         }
         className={compacto ? "botao-secundario disabled:opacity-50" : "botao-primario w-full disabled:opacity-50"}
       >
-        {pendente ? "Trazendo a equipe…" : "👥 Trazer a equipe do VittaMed"}
+        {pendente ? "Trazendo…" : compacto ? "Trazer do VittaMed" : "Trazer a equipe do VittaMed"}
       </button>
       {!compacto ? <p className="mt-2 text-[12px] text-carvao-500">{ultimo ?? (pronta ? "Recepção, coordenação, financeiro e administração, já ligados ao CPF pra entrar com a senha de lá. Profissionais de saúde ficam de fora." : "Disponível quando a ponte estiver configurada.")}</p> : null}
     </div>

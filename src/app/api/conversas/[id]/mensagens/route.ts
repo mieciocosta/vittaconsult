@@ -1,3 +1,4 @@
+import { LIMITE } from "@/lib/limites";
 import { NextResponse } from "next/server";
 import { sessaoLiberada } from "@/lib/auth";
 import { enviarMensagem, type Envio } from "@/lib/conversas";
@@ -29,13 +30,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         buf,
         mime: arq.type || "application/octet-stream",
         nome: arq.name || "arquivo",
-        legenda: String(fd.get("legenda") ?? "") || null,
+        legenda: String(fd.get("legenda") ?? "").slice(0, LIMITE.mensagem) || null,
         respostaA: String(fd.get("respostaA") ?? "") || null,
       };
     } else {
       const b = (await req.json()) as Envio;
-      if (b.tipo === "TEXTO" || b.tipo === "NOTA") envio = { ...b, texto: String(b.texto ?? "").slice(0, 8000) };
-      else if (b.tipo === "MODELO") envio = { tipo: "MODELO", nome: String(b.nome), parametros: Array.isArray(b.parametros) ? b.parametros.map(String) : [] };
+      if (b.tipo === "TEXTO" || b.tipo === "NOTA") envio = { ...b, texto: String(b.texto ?? "").slice(0, b.tipo === "NOTA" ? LIMITE.nota : LIMITE.mensagem) };
+      else if (b.tipo === "MODELO") envio = { tipo: "MODELO", nome: String(b.nome), parametros: Array.isArray(b.parametros) ? b.parametros.slice(0, 10).map((x: unknown) => String(x).slice(0, LIMITE.variavelModelo)) : [] };
       else return NextResponse.json({ erro: "Tipo inválido" }, { status: 400 });
     }
     const m = await enviarMensagem(s, id, envio);

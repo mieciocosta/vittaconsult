@@ -101,8 +101,8 @@ export default function AnuncioDestaque({ conversa, onEscrever }: { conversa: Co
           {a.mensagem ? <p className="mt-1 text-[12px] text-carvao-500">💬 Veio pronta no clique: “{a.mensagem.slice(0, 140)}”</p> : null}
           <p className="mt-1.5 rounded-lg bg-emerald-500/10 px-2 py-1 text-[12px] font-semibold text-emerald-800">✅ Ele já sabe o que quer. Não pergunte o que ele procura.</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <button type="button" onClick={() => onEscrever(fraseDeAbertura(conversa.nome, a))} className="botao-primario text-[12px]" data-testid="comecar-anuncio">✍️ Começar falando do anúncio</button>
-            <button type="button" onClick={() => setCompleto(true)} className="botao-secundario text-[12px]">🖼️ Ver anúncio completo</button>
+            <button type="button" onClick={() => onEscrever(fraseDeAbertura(conversa.nome, a))} className="botao-primario text-[12px]" data-testid="comecar-anuncio" title="Escreve na caixa uma abertura que fala do anúncio; você confere e envia">Começar pelo anúncio</button>
+            <button type="button" onClick={() => setCompleto(true)} className="botao-secundario text-[12px]">Ver anúncio</button>
           </div>
         </div>
       </div>

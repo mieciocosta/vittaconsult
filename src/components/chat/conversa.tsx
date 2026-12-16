@@ -20,6 +20,7 @@ import AnuncioDestaque from "./anuncio-destaque";
 import { mensagemEndereco } from "@/lib/cartao";
 import { tocarEnvio } from "@/lib/som";
 import { Campo, Escolhas } from "@/components/formulario";
+import { LIMITE } from "@/lib/limites";
 
 /* recados prontos da transferência: o comum vira toque, o resto se escreve */
 const RECADOS = ["Quer horário de manhã", "Quer horário à tarde", "Já mandei os valores", "Pediu pra ligar", "Está decidindo com a família"];
@@ -247,8 +248,9 @@ export default function ConversaAberta({
         {/* atalhos que ESCREVEM na caixa (nada sai sozinho): o cartão oficial e o endereço, da mesma fonte */}
         {!nota && !conversa.optOut && janelaAberta ? (
           <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-            <button type="button" onClick={() => setFolha("cartao")} className="shrink-0 rounded-full bg-vitta-50 px-3 py-1.5 text-[13px] font-semibold text-vitta-700 ring-1 ring-inset ring-vitta-200 transition active:scale-95">📅 Cartão de agendamento</button>
-            <button type="button" onClick={() => { setTexto(mensagemEndereco()); caixa.current?.focus(); }} className="shrink-0 rounded-full bg-preenche px-3 py-1.5 text-[13px] font-semibold text-carvao-700 transition active:scale-95">📍 Endereço</button>
+            {/* atalhos curtos no jeito do iOS (16/12): ícone + uma palavra; o nome inteiro fica na dica */}
+            <button type="button" onClick={() => setFolha("cartao")} title="Cartão de agendamento" aria-label="Cartão de agendamento" className="vc-atalho"><Icone nome="calendario" className="h-4 w-4" />Agendar</button>
+            <button type="button" onClick={() => { setTexto(mensagemEndereco()); caixa.current?.focus(); }} title="Pôr o endereço da clínica na caixa" aria-label="Endereço" className="vc-atalho"><Icone nome="pino" className="h-4 w-4" />Endereço</button>
           </div>
         ) : null}
         {conversa.optOut ? (
@@ -256,7 +258,7 @@ export default function ConversaAberta({
         ) : !janelaAberta && !nota ? (
           <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-[13px] text-amber-800">
             <span className="flex-1">⏳ Passaram 24h desde a última mensagem do cliente. Pela regra da Meta, agora só sai um <b>modelo aprovado</b>.</span>
-            <button type="button" onClick={() => setFolha("modelo")} className="rounded-full bg-amber-500 px-3 py-1 font-semibold text-white">Escolher modelo</button>
+            <button type="button" onClick={() => setFolha("modelo")} className="rounded-[8px] bg-amber-500 px-3 py-1 font-semibold text-white">Escolher modelo</button>
           </div>
         ) : janelaAberta && restaJanela < 180 && !nota ? (
           <p className="mb-2 px-1 text-[12px] text-amber-700">⏳ A janela de 24h fecha em {restaJanela >= 60 ? `${Math.floor(restaJanela / 60)} h ${restaJanela % 60} min` : `${restaJanela} min`}. Depois, só modelo aprovado.</p>
@@ -314,6 +316,7 @@ export default function ConversaAberta({
                   }
                 }}
                 rows={1}
+                maxLength={nota ? LIMITE.nota : LIMITE.mensagem}
                 placeholder={nota ? "Nota interna: só a equipe vê" : conversa.optOut ? "Cliente pediu pra não receber" : !janelaAberta ? "Fora da janela de 24h: escolha um modelo" : "Mensagem"}
                 disabled={!nota && (conversa.optOut || !janelaAberta)}
                 className="vc-caixa w-full resize-none bg-transparent text-[16px] leading-6 text-inherit outline-none placeholder:text-carvao-400 disabled:opacity-50"
@@ -381,7 +384,7 @@ function FolhaTransferir({ eu, conversa, onFechar, onEscolher, onSetor }: { eu: 
         </Campo>
         <Campo rotulo="Recado pra quem recebe" opcional dica="Vira nota interna, nunca vai ao cliente">
           <Escolhas tamanho="sm" opcoes={RECADOS.map((r) => ({ v: r, r }))} valor={RECADOS.includes(recado) ? recado : ""} limpar onChange={(v) => setRecado(v)} />
-          <textarea value={recado} onChange={(e) => setRecado(e.target.value)} rows={2} className="campo mt-2" placeholder="Ou escreva o seu" />
+          <textarea value={recado} onChange={(e) => setRecado(e.target.value)} rows={2} maxLength={LIMITE.recado} className="campo mt-2" placeholder="Ou escreva o seu" />
         </Campo>
       </div>
       <p className="mb-2 text-[13px] font-semibold text-carvao-700">Passar para</p>
@@ -446,7 +449,7 @@ function FolhaModelo({ conversa, onFechar, onEnviado }: { conversa: Conversa; on
       ) : (
         <div className="space-y-3">
           {params.map((p, i) => (
-            <input key={i} value={p} onChange={(e) => setParams(params.map((x, j) => (j === i ? e.target.value : x)))} className="campo" placeholder={`Variável {{${i + 1}}}`} />
+            <input key={i} value={p} maxLength={LIMITE.variavelModelo} onChange={(e) => setParams(params.map((x, j) => (j === i ? e.target.value : x)))} className="campo" placeholder={`Variável {{${i + 1}}}`} />
           ))}
           <div className="rounded-2xl bg-[#0a9ea8] px-4 py-3 text-[15px] text-white"><p className="whitespace-pre-wrap">{previa}</p></div>
           <div className="flex gap-2">
@@ -465,7 +468,7 @@ function FolhaRenomear({ conversa, onFechar, onSalvar }: { conversa: Conversa; o
     <Folha titulo="Nome do cliente" onFechar={onFechar}>
       <form onSubmit={(e) => { e.preventDefault(); onSalvar(nome); }} className="grid gap-3">
         <Campo rotulo="Nome como a equipe conhece" htmlFor="rn-nome" dica={`${conversa.codigo} · ${conversa.telefone}. Vale mais que o nome do perfil do WhatsApp.`}>
-          <input id="rn-nome" value={nome} onChange={(e) => setNome(e.target.value)} className="campo" placeholder="Mariana (mãe do Theo)" autoFocus />
+          <input id="rn-nome" value={nome} maxLength={LIMITE.nome} onChange={(e) => setNome(e.target.value)} className="campo" placeholder="Mariana (mãe do Theo)" autoFocus />
         </Campo>
         <div className="vc-acoes">
           <button type="submit" className="botao-primario" disabled={!nome.trim()}>Salvar</button>

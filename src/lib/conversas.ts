@@ -9,6 +9,7 @@ import type { Sessao } from "./auth";
 import type { Direcao, Setor, StatusMensagem, TipoMensagem } from "@/generated/prisma/enums";
 import type { Prisma } from "@/generated/prisma/client";
 import * as wa from "./whatsapp";
+import { cabe } from "./limites";
 
 /** O Prisma 7 guarda Bytes como Uint8Array sobre ArrayBuffer puro: o Buffer vira uma copia nesse formato. */
 export function paraBytes(buf: Buffer): Uint8Array<ArrayBuffer> {
@@ -534,7 +535,7 @@ export async function transferir(s: Sessao, conversaId: string, paraId: string |
   if (paraId && (!para || !para.ativo)) throw new Error("Pessoa não encontrada.");
   await prisma.conversa.update({ where: { id: conversaId }, data: { responsavelId: para?.id ?? null, assumidaEm: para ? new Date() : null } });
   const texto = para ? `${s.nome} transferiu o atendimento para ${para.nome}` : `${s.nome} devolveu o atendimento para a fila de leads`;
-  await notaDoSistema(conversaId, texto + (recado?.trim() ? `\n📌 Recado: ${recado.trim()}` : ""), para?.id ?? null, c.setor);
+  await notaDoSistema(conversaId, texto + (cabe(recado, "recado") ? `\n📌 Recado: ${cabe(recado, "recado")}` : ""), para?.id ?? null, c.setor);
   await auditar(s.id, "transferiu_conversa", conversaId, { para: para?.id ?? null });
   return avisarConversa(conversaId);
 }
@@ -557,7 +558,7 @@ export async function resolver(s: Sessao, conversaId: string, resolvida: boolean
 export async function renomearContato(s: Sessao, conversaId: string, nome: string) {
   const c = await gerivel(s, conversaId);
   const conv = await prisma.conversa.findUnique({ where: { id: c.id }, select: { contatoId: true } });
-  await prisma.contato.update({ where: { id: conv!.contatoId }, data: { nome: nome.trim() || null, nomeManual: !!nome.trim() } });
+  await prisma.contato.update({ where: { id: conv!.contatoId }, data: { nome: cabe(nome, "nome") || null, nomeManual: !!cabe(nome, "nome") } });
   await auditar(s.id, "renomeou_contato", conversaId);
   return avisarConversa(conversaId);
 }

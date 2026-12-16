@@ -1,5 +1,7 @@
 "use server";
 
+import { cabe } from "@/lib/limites";
+
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -34,8 +36,8 @@ async function direcao() {
 /** Cria a conta e devolve a senha provisoria (uma vez). Ja existe pelo e-mail = so avisa. */
 export async function criarMembro(_a: EstadoEquipe, fd: FormData): Promise<EstadoEquipe> {
   const s = await direcao();
-  const nome = String(fd.get("nome") ?? "").trim();
-  let email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const nome = cabe(fd.get("nome"), "nome");
+  let email = cabe(fd.get("email"), "email").toLowerCase();
   const papel = String(fd.get("papel") ?? "ATENDENTE") as Papel;
   const setores = fd.getAll("setores").map(String).filter((x): x is Setor => x === "CONSULTAS" || x === "TERAPIAS");
   const cor = String(fd.get("cor") ?? "#0a9ea8");

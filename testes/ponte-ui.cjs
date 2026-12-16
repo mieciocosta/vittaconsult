@@ -67,7 +67,7 @@ async function entrar(page) {
     confere(n === 3, `Pacientes lista a carteira fictícia (${n} = 3)`);
     confere(await page.locator("text=Davi Exemplo").isVisible(), "Davi Exemplo aparece");
     confere(await page.locator("text=acabando").first().isVisible(), "plano de fono marcado como acabando");
-    confere((await page.locator("a:has-text('Abrir conversa')").count()) === 3, "cada paciente tem o botão Abrir conversa (telefone casou)");
+    confere((await page.locator("a.vc-ico[title='Abrir conversa']").count()) === 3, "cada paciente tem o botão Abrir conversa (telefone casou)");
     await page.screenshot({ path: path.join(FOTOS, "p1-pacientes-demo.png"), fullPage: true });
     await page.click("button:has-text('Plano acabando')");
     confere((await page.locator("[data-testid=paciente]").count()) === 1, "filtro Plano acabando deixa 1");
@@ -77,7 +77,7 @@ async function entrar(page) {
 
     // a faixa na conversa da Mariana (…0001 = Theo, retorno marcado)
     await page.fill("input[aria-label='Buscar paciente']", "theo");
-    await page.click("a:has-text('Abrir conversa')");
+    await page.click("a.vc-ico[title='Abrir conversa']");
     await page.waitForSelector("[data-testid=faixa-familia]", { timeout: 15000 });
     const faixa = await page.locator("[data-testid=faixa-familia]").innerText();
     confere(/Paciente: Theo Exemplo/.test(faixa), "faixa diz quem é o paciente");
@@ -94,10 +94,10 @@ async function entrar(page) {
     confere(await page.locator("[data-testid=anuncio-arte]").isVisible() && (await page.locator("[data-testid=anuncio-arte]").evaluate((i) => i.naturalWidth)) > 50, "a ARTE do anúncio aparece (baixada no clique, servida por /api/midia)");
     confere(/Ele já sabe o que quer/.test(adx), "lembrete: não pergunte o que ele procura");
     await page.click("[data-testid=comecar-anuncio]");
-    confere(/Que bom que você chegou pelo nosso anúncio sobre neuropediatra/.test(await page.inputValue("textarea")), "✍️ Começar falando do anúncio escreve a abertura na caixa (nada enviado)");
+    confere(/Que bom que você chegou pelo nosso anúncio sobre neuropediatra/.test(await page.inputValue("textarea")), "✍️ Começar pelo anúncio escreve a abertura na caixa (nada enviado)");
     await page.fill("textarea", "");
     await page.screenshot({ path: path.join(FOTOS, "a1-anuncio-destaque.png") });
-    await page.click("button:has-text('Ver anúncio completo')");
+    await page.click("button:has-text('Ver anúncio')");
     await page.waitForSelector("[role=dialog][aria-label='Anúncio completo']");
     confere(await page.locator("[role=dialog][aria-label='Anúncio completo'] img").isVisible(), "janela do anúncio completo com a arte grande");
     await page.screenshot({ path: path.join(FOTOS, "a2-anuncio-completo.png") });
@@ -114,7 +114,7 @@ async function entrar(page) {
     confere(await page.locator("aside button:has-text('📣')").count() >= 1 || (await page.locator("aside :text('📣')").count()) >= 1, "📣 na linha da lista de quem veio de anúncio");
 
     // 📅 cartão de agendamento: chega preenchido com o retorno do Theo, vai pra caixa, a atendente envia
-    await page.click("button:has-text('Cartão de agendamento')");
+    await page.click("button[aria-label='Cartão de agendamento']");
     await page.waitForSelector("[data-testid=previa-cartao]", { timeout: 10000 });
     const previa = await page.locator("[data-testid=previa-cartao]").innerText();
     confere(/^✅ Consulta confirmada/.test(previa) && /👶🏻 Paciente: Theo Exemplo/.test(previa) && /🕓 Horário: 10:30hs/.test(previa), "cartão preenchido com o retorno do VittaMed (Theo, 10:30)");
@@ -123,11 +123,11 @@ async function entrar(page) {
     confere(/^📌 Consulta pré-agendada/.test(await page.locator("[data-testid=previa-cartao]").innerText()), "trocar pra pré-agendado muda o título na hora");
     await page.click("button:has-text('Confirmado')");
     await page.locator("[data-testid=cartao-com-pagamento]").click();
-    await page.fill("input[placeholder='1.500,00']", "350");
+    await page.fill("input[placeholder='0,00']", "35000");
     await page.locator("[data-testid=cartao-forma] button:has-text('Pix')").click();
     confere(/💰 Investimento: R\$ 350,00 à vista/.test(await page.locator("[data-testid=previa-cartao]").innerText()), "investimento entra na prévia (R$ 350,00 à vista)");
     await page.screenshot({ path: path.join(FOTOS, "c1-folha-cartao.png") });
-    await page.click("button:has-text('Pôr na caixa de escrever')");
+    await page.click("button:has-text('Usar o cartão')");
     await page.waitForTimeout(300);
     const naCaixa = await page.inputValue("textarea");
     confere(/^✅ Consulta confirmada/.test(naCaixa) && (await page.locator("[data-testid=previa-cartao]").count()) === 0, "o cartão foi pra caixa de escrever e NADA saiu sozinho");
@@ -143,7 +143,7 @@ async function entrar(page) {
     // a Juliana (…0003 = Davi): plano acabando + falta
     await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
     await page.fill("input[aria-label='Buscar paciente']", "davi");
-    await page.click("a:has-text('Abrir conversa')");
+    await page.click("a.vc-ico[title='Abrir conversa']");
     await page.waitForSelector("[data-testid=faixa-familia]", { timeout: 15000 });
     const f2 = await page.locator("[data-testid=faixa-familia]").innerText();
     confere(/sessão 8 de 10/.test(f2) && /acabando/.test(f2), "plano: sessão 8 de 10, acabando");
@@ -157,7 +157,7 @@ async function entrar(page) {
     await page.waitForSelector("text=pediatra essa semana", { timeout: 15000 });
     await page.waitForTimeout(800);
     confere((await page.locator("[data-testid=faixa-familia]").count()) === 0, "conversa sem paciente não ganha faixa");
-    await page.click("button:has-text('Cartão de agendamento')");
+    await page.click("button[aria-label='Cartão de agendamento']");
     await page.waitForSelector("[data-testid=previa-cartao]");
     confere(/📁 Cliente: Patrícia Exemplo/.test(await page.locator("[data-testid=previa-cartao]").innerText()) && (await page.locator("text=Falta preencher").count()) === 1, "sem paciente: cartão abre com o nome do cliente e avisa o que falta");
     await page.keyboard.press("Escape");
@@ -191,14 +191,15 @@ async function entrar(page) {
     confere((await page.locator("[data-testid=potencial]").count()) === Number(await page.locator("[data-testid=ladrilho-semResposta] span").first().innerText()), "o ladrilho 🆘 filtra a lista");
     await page.click("[data-testid=ladrilho-semResposta]");
     const cartaoPat = page.locator("[data-testid=potencial]:has-text('Patrícia Exemplo')");
-    await cartaoPat.locator("button:has-text('Abrir com a frase')").click();
+    await cartaoPat.locator("[data-testid=responder-icone], button:has-text('Responder')").first().click();
     await page.waitForSelector("textarea", { timeout: 15000 });
     await page.waitForFunction(() => /Vittalis Saúde/.test(document.querySelector("textarea")?.value || ""), null, { timeout: 10000 });
     confere(/Olá, Patrícia! Aqui é da Vittalis Saúde/.test(await page.inputValue("textarea")), "Abrir com a frase deixa a frase na caixa (nada enviado)");
     await page.goto(`${BASE}/painel/potenciais`, { waitUntil: "load" });
     await page.waitForSelector("[data-testid=potencial]");
     const antes = await page.locator("[data-testid=potencial]").count();
-    await page.locator("[data-testid=potencial]").last().locator("button[title^='Não é potencial']").click();
+    await page.locator("[data-testid=potencial]").last().locator("button[aria-label='Mais ações']").click();
+    await page.locator("[role=menuitem]:has-text('Não é potencial')").click();
     await page.waitForFunction((n) => document.querySelectorAll("[data-testid=potencial]").length === n - 1, antes, { timeout: 10000 });
     confere(true, "🚫 Não é potencial tira da lista");
     await page.click("button:has-text('Tirados')");
@@ -308,7 +309,7 @@ async function entrar(page) {
     confere(/Jesseca Teste/.test(eq) && /Carla Coordenação Teste/.test(eq) && !/Antiga Teste/.test(eq) && !/Medico Teste/.test(eq), "Equipe: recepção e coordenação entraram; a inativa e o médico não");
     confere((await page.locator("text=do VittaMed").count()) >= 2, "cada uma com o selo 🩺 do VittaMed");
     confere(/Supervisão do setor/.test(await page.locator("[data-testid=pessoa]:has-text('Carla Coordenação Teste') select").evaluate((e) => e.options[e.selectedIndex].text)), "coordenação de lá virou Supervisão aqui");
-    confere((await page.locator("[data-testid=pessoa]:has-text('Jesseca Teste') [data-testid^=email-vittamed-]").inputValue()) === "98765432100", "a conta nova já veio com o CPF ligado");
+    confere((await page.locator("[data-testid=pessoa]:has-text('Jesseca Teste') [data-testid^=email-vittamed-]").inputValue()).replace(/\D/g, "") === "98765432100", "a conta nova já veio com o CPF ligado");
     await page.click("[data-testid=trazer-equipe]");
     await page.waitForTimeout(2500);
     confere(/Equipe em dia/.test(await page.locator("body").innerText()) || (await page.locator("[data-testid=trazer-equipe]").isEnabled()), "trazer de novo não duplica ninguém");
@@ -317,7 +318,7 @@ async function entrar(page) {
     await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
     await page.waitForSelector("[data-testid=paciente]");
     confere((await page.locator("[data-testid=paciente]").count()) === 3, "Pacientes lista os 3 do VittaMed");
-    confere((await page.locator("a:has-text('Ficha ↗')").count()) === 3, "cada um com o link da ficha no VittaMed");
+    confere((await page.locator("[data-testid=ficha]").count()) === 3, "cada um com o link da ficha no VittaMed");
     confere((await page.locator("text=sem conversa").count()) >= 1, "o paciente sem telefone conhecido fica sem conversa");
     await page.click("button:has-text('Sem conversa aqui')");
     confere((await page.locator("[data-testid=paciente]").count()) === 1 && (await page.locator("text=Pedro Exemplo").isVisible()), "filtro Sem conversa aqui acha o Pedro");
@@ -325,7 +326,7 @@ async function entrar(page) {
 
     await page.click("button:has-text('Todos')");
     await page.fill("input[aria-label='Buscar paciente']", "laura");
-    await page.click("a:has-text('Abrir conversa')");
+    await page.click("a.vc-ico[title='Abrir conversa']");
     await page.waitForSelector("[data-testid=faixa-familia]", { timeout: 15000 });
     const f = await page.locator("[data-testid=faixa-familia]").innerText();
     confere(/Paciente: Laura Exemplo/.test(f) && /5 anos/.test(f), "faixa com a Laura do VittaMed (5 anos)");
@@ -348,7 +349,7 @@ async function entrar(page) {
     await campoEmail.blur();
     await page.waitForTimeout(1200);
     await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
-    const [aba2] = await Promise.all([ctx.waitForEvent("page"), page.locator("a:has-text('Ficha ↗')").first().click()]);
+    const [aba2] = await Promise.all([ctx.waitForEvent("page"), page.locator("[data-testid=ficha]").first().click()]);
     await aba2.waitForLoadState("load");
     const bil2 = await (await fetch(`${MOCK}/__chamadas`)).json();
     confere((await aba2.locator("#ficha").count()) === 1 && bil2.bilhetes.at(-1).email === "12345678909", "com o CPF em 'Login no VittaMed', o bilhete vai pelo CPF (só dígitos), como na tela de entrada de lá");
@@ -359,7 +360,7 @@ async function entrar(page) {
     await campoEmail.blur();
     await page.waitForTimeout(1200);
     await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
-    const [aba3] = await Promise.all([ctx.waitForEvent("page"), page.locator("a:has-text('Ficha ↗')").first().click()]);
+    const [aba3] = await Promise.all([ctx.waitForEvent("page"), page.locator("[data-testid=ficha]").first().click()]);
     await aba3.waitForLoadState("load");
     confere(/\/painel\/ficha\?m=/.test(aba3.url()) && !/0\.0\.0\.0/.test(aba3.url()) && (await aba3.locator("[data-testid=ficha-erro]").count()) === 1 && /Login no VittaMed/.test(await aba3.locator("[data-testid=ficha-erro]").innerText()), "sem conta lá: a tela do motivo (no endereço público) explica os dois jeitos de acertar");
     await aba3.close();
@@ -368,7 +369,7 @@ async function entrar(page) {
     await campoEmail.blur();
     await page.waitForTimeout(1200);
     await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
-    const [aba4] = await Promise.all([ctx.waitForEvent("page"), page.locator("a:has-text('Ficha ↗')").first().click()]);
+    const [aba4] = await Promise.all([ctx.waitForEvent("page"), page.locator("[data-testid=ficha]").first().click()]);
     await aba4.waitForLoadState("load");
     await aba4.close();
     await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });
@@ -393,7 +394,7 @@ async function entrar(page) {
     await page.waitForURL(/\/painel\/conversas/, { timeout: 20000 });
     confere(/\/painel\/conversas/.test(page.url()), "CPF + senha do VittaMed: entrou direto nas Conversas");
     await page.goto(`${BASE}/painel/equipe`, { waitUntil: "load" });
-    confere((await page.locator("[data-testid=pessoa]:has-text('você') [data-testid^=email-vittamed-]").inputValue()) === "12345678909", "a conta MASTER daqui ficou ligada ao CPF sozinha");
+    confere((await page.locator("[data-testid=pessoa]:has-text('você') [data-testid^=email-vittamed-]").inputValue()).replace(/\D/g, "") === "12345678909", "a conta MASTER daqui ficou ligada ao CPF sozinha");
     await page.click("button[aria-label='Sair']");
     await page.waitForURL(/\/login/, { timeout: 20000 });
     await page.fill("#email", "987.654.321-00");

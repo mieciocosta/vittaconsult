@@ -1,3 +1,4 @@
+import { LIMITE, cabe } from "@/lib/limites";
 import { NextResponse } from "next/server";
 import { sessaoLiberada } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -24,9 +25,9 @@ export async function POST(req: Request) {
     await auditar(s.id, "apagou_resposta", b.id);
     return NextResponse.json({ ok: true });
   }
-  const atalho = String(b.atalho ?? "").toLowerCase().replace(/^\/+/, "").replace(/[^a-z0-9-]/g, "").slice(0, 30);
-  const titulo = String(b.titulo ?? "").trim().slice(0, 80);
-  const texto = String(b.texto ?? "").trim().slice(0, 4000);
+  const atalho = String(b.atalho ?? "").toLowerCase().replace(/^\/+/, "").replace(/[^a-z0-9-]/g, "").slice(0, LIMITE.atalho);
+  const titulo = cabe(b.titulo, "tituloResposta");
+  const texto = cabe(b.texto, "textoResposta");
   if (!atalho || !titulo || !texto) return NextResponse.json({ erro: "Preencha atalho, título e texto." }, { status: 400 });
   const dados = { atalho, titulo, texto, setor: b.setor ?? null };
   const r = b.id

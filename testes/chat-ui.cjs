@@ -130,8 +130,8 @@ function confere(cond, msg) {
 
   // 10. equipe e conexao
   await page.goto(`${BASE}/painel/equipe`, { waitUntil: "load" });
-  await page.waitForSelector("text=Adicionar alguém", { timeout: 15000 });
-  await page.click("text=Adicionar alguém");
+  await page.waitForSelector("text=Nova pessoa", { timeout: 15000 });
+  await page.click("text=Nova pessoa");
   await page.fill('input[name=nome]', "Danielle Exemplo");
   await page.fill('input[name=email]', "danielle.teste");
   await page.selectOption('select[name=papel]', "SUPERVISAO");

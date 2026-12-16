@@ -3,6 +3,8 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { entrar, type EstadoLogin } from "@/app/actions/sessao";
+import { LIMITE } from "@/lib/limites";
+import { mascaraCpfOuEmail } from "@/lib/mascaras";
 
 function Botao() {
   const { pending } = useFormStatus();
@@ -45,9 +47,10 @@ export default function FormularioLogin() {
           spellCheck={false}
           required
           value={usuario}
-          onChange={(e) => setUsuario(e.target.value)}
+          onChange={(e) => setUsuario(mascaraCpfOuEmail(e.target.value))}
+          maxLength={LIMITE.email}
           className="campo"
-          placeholder="CPF (como no VittaMed) ou nome@vittalissaude.com.br"
+          placeholder="000.000.000-00 ou nome@vittalissaude.com.br"
           aria-describedby="dica-usuario"
         />
         <p id="dica-usuario" className={`mt-1.5 text-[12px] leading-snug ${pareceCpf ? "font-semibold text-vitta-600" : "text-carvao-400"}`}>
@@ -64,6 +67,7 @@ export default function FormularioLogin() {
           name="senha"
           type="password"
           autoComplete="current-password"
+          maxLength={LIMITE.senha}
           required
           className="campo"
           placeholder="••••••••"

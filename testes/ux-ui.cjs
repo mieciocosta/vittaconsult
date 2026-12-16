@@ -7,7 +7,8 @@
  *   - elemento que sai da tela pela direita;
  *   - texto cortado em botão, rótulo, chip ou título (scrollWidth > clientWidth)
  *     que NÃO seja um corte de propósito (classe truncate/line-clamp, que é das listas);
- *   - campo de digitar com menos de 90 px (vira um risco).
+ *   - campo de digitar com menos de 90 px (vira um risco);
+ *   - campo de digitar SEM limite de caracteres (maxLength), que estoura o banco.
  * Um elemento marcado com data-ux-ok="motivo" fica de fora (exceção explicada).
  *
  *   BASE=http://localhost:3077 FOTOS=/tmp/fotos node testes/ux-ui.cjs
@@ -69,6 +70,9 @@ function varrer() {
       const t = el.getAttribute("type");
       if (t === "checkbox" || t === "radio" || t === "hidden" || t === "file") continue;
       if (r.width < 90) out.push(`campo com ${Math.round(r.width)} px (menos de 90): ${desc(el)}`);
+      // 📏 16/12 (o dono: "não quero campo livre pra estourar o caractere do banco"): todo campo de digitar tem limite
+      const deTexto = el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && ["text", "email", "search", "password", "tel", "url", null, ""].includes(t));
+      if (deTexto && !(el.maxLength > 0)) out.push(`campo sem limite de caracteres (maxLength): ${desc(el)}`);
       continue;
     }
     const intencional = el.classList.contains("truncate") || /line-clamp/.test(el.className) || el.closest(".truncate, [class*='line-clamp'], pre");
@@ -85,13 +89,13 @@ function varrer() {
 const TELAS = [
   { nome: "conversas", url: "/painel/conversas" },
   { nome: "conversa-aberta", url: "/painel/conversas", depois: async (page) => { await page.locator(".vc-linha").first().click(); await page.waitForSelector("textarea", { timeout: 10000 }); } },
-  { nome: "cartao", url: "/painel/conversas", depois: async (page) => { await page.locator(".vc-linha").first().click(); await page.click("button:has-text('Cartão de agendamento')"); await page.waitForSelector("[data-testid=previa-cartao]"); await page.locator("[data-testid=cartao-com-pagamento]").click(); await page.locator("[data-testid=cartao-forma] button:has-text('Crédito')").click(); } },
+  { nome: "cartao", url: "/painel/conversas", depois: async (page) => { await page.locator(".vc-linha").first().click(); await page.click("button[aria-label='Cartão de agendamento']"); await page.waitForSelector("[data-testid=previa-cartao]"); await page.locator("[data-testid=cartao-com-pagamento]").click(); await page.locator("[data-testid=cartao-forma] button:has-text('Crédito')").click(); } },
   { nome: "transferir", url: "/painel/conversas", depois: async (page) => { await page.locator(".vc-linha").first().click(); await page.click("button[aria-label=Transferir]"); await page.waitForSelector("text=Passar para"); } },
   { nome: "renomear", url: "/painel/conversas", depois: async (page) => { await page.locator(".vc-linha").first().click(); await page.click("header button:has(p)"); await page.waitForSelector("#rn-nome"); } },
   { nome: "potenciais", url: "/painel/potenciais" },
   { nome: "pacientes", url: "/painel/pacientes" },
-  { nome: "respostas", url: "/painel/respostas", depois: async (page) => { await page.click("button:has-text('Nova resposta pronta')"); await page.waitForSelector("[data-testid=form-resposta]"); await page.fill("#rp-titulo", "Endereço da clínica"); } },
-  { nome: "equipe", url: "/painel/equipe", depois: async (page) => { await page.click("button:has-text('Adicionar alguém')"); await page.waitForSelector("[data-testid=form-nova-pessoa]"); await page.fill("#np-nome", "Ana Clara de Souza Exemplo"); } },
+  { nome: "respostas", url: "/painel/respostas", depois: async (page) => { await page.click("button:has-text('Nova resposta')"); await page.waitForSelector("[data-testid=form-resposta]"); await page.fill("#rp-titulo", "Endereço da clínica"); } },
+  { nome: "equipe", url: "/painel/equipe", depois: async (page) => { await page.click("button:has-text('Nova pessoa')"); await page.waitForSelector("[data-testid=form-nova-pessoa]"); await page.fill("#np-nome", "Ana Clara de Souza Exemplo"); } },
   { nome: "integracao", url: "/painel/integracao" },
   { nome: "whatsapp", url: "/painel/conexao" },
   { nome: "anuncios", url: "/painel/anuncios" },

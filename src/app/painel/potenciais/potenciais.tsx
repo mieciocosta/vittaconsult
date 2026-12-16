@@ -7,20 +7,24 @@ import { fraseRetomada } from "@/lib/potenciais-frase";
 import { avisar } from "@/components/ilha";
 import { haQuanto } from "@/lib/datas";
 import { pedir } from "@/components/chat/tipos";
+import { Avatar } from "@/components/ui";
+import { Icone } from "@/components/icones";
+import { BotaoIcone, MenuAcoes } from "@/components/formulario";
+import { LIMITE } from "@/lib/limites";
 
 type Filtro = "todos" | "semResposta" | "esperando" | "parou" | "agendados" | "fezConsulta" | "semDona" | "minhas" | "quentes" | "fechados" | "tirados";
 
 const LADRILHOS: { f: Filtro; r: string; dica: string }[] = [
   { f: "todos", r: "Clientes", dica: "Todos que procuraram e ainda não fecharam" },
-  { f: "semResposta", r: "🆘 Ninguém respondeu", dica: "O cliente escreveu e a clínica nunca respondeu" },
-  { f: "esperando", r: "⏳ Esperando resposta", dica: "O cliente falou por último" },
-  { f: "quentes", r: "🔥 Quentes", dica: "Falaram nos últimos 7 dias" },
-  { f: "parou", r: "🧊 Parou", dica: "A clínica falou por último há 2 a 60 dias e nada aconteceu" },
-  { f: "fezConsulta", r: "🩺 Já fez consulta", dica: "Veio à clínica e ainda não fechou o plano: ofereça o Plano Terapêutico" },
-  { f: "agendados", r: "📅 Agendados", dica: "Com atendimento marcado no VittaMed" },
-  { f: "semDona", r: "📥 Sem dona", dica: "Ainda na fila: pode pôr na sua carteira" },
-  { f: "minhas", r: "💼 Na minha carteira", dica: "Os seus" },
-  { f: "fechados", r: "✅ Já fecharam", dica: "Com plano ativo no VittaMed (fora da lista)" },
+  { f: "semResposta", r: "Ninguém respondeu", dica: "O cliente escreveu e a clínica nunca respondeu" },
+  { f: "esperando", r: "Esperando resposta", dica: "O cliente falou por último" },
+  { f: "quentes", r: "Quentes", dica: "Falaram nos últimos 7 dias" },
+  { f: "parou", r: "Parou", dica: "A clínica falou por último há 2 a 60 dias e nada aconteceu" },
+  { f: "fezConsulta", r: "Já fez consulta", dica: "Veio à clínica e ainda não fechou o plano: ofereça o Plano Terapêutico" },
+  { f: "agendados", r: "Agendados", dica: "Com atendimento marcado no VittaMed" },
+  { f: "semDona", r: "Sem dona", dica: "Ainda na fila: pode pôr na sua carteira" },
+  { f: "minhas", r: "Na minha carteira", dica: "Os seus" },
+  { f: "fechados", r: "Já fecharam", dica: "Com plano ativo no VittaMed (fora da lista)" },
 ];
 
 const TEMP: Record<Potencial["temperatura"], string> = { quente: "🔥", morno: "🌤️", frio: "❄️" };
@@ -96,78 +100,92 @@ export default function Potenciais({ inicial, euId }: { inicial: ListaPotenciais
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      {/* resumo no jeito dos widgets do iOS: número grande, rótulo curto, o escolhido acende */}
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
         {LADRILHOS.map((l) => (
-          <button key={l.f} type="button" title={l.dica} onClick={() => setFiltro(filtro === l.f ? "todos" : l.f)} aria-pressed={filtro === l.f} className={`cartao flex flex-col items-start px-3 py-2.5 text-left transition active:scale-[0.98] ${filtro === l.f ? "ring-2 ring-vitta-500" : ""}`} data-testid={`ladrilho-${l.f}`}>
-            <span className="text-[22px] font-bold leading-none tabular-nums text-carvao-900">{n(l.f)}</span>
-            <span className="mt-1 text-[12px] font-semibold text-carvao-600">{l.r}</span>
+          <button key={l.f} type="button" title={l.dica} onClick={() => setFiltro(filtro === l.f ? "todos" : l.f)} aria-pressed={filtro === l.f} className={`vc-resumo ${filtro === l.f ? "sel" : ""}`} data-testid={`ladrilho-${l.f}`}>
+            <span className="text-[22px] font-bold leading-none tabular-nums">{n(l.f)}</span>
+            <span className="mt-1.5 block truncate text-[12px] font-medium opacity-75">{l.r}</span>
           </button>
         ))}
       </div>
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, VC-0001, paciente ou o que pediu…" className="campo min-w-[240px] flex-1" aria-label="Buscar potencial" />
-        <button type="button" onClick={recarregar} className="botao-secundario">↻ Atualizar</button>
+      <div className="mb-4 flex items-center gap-2">
+        <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-preenche px-3">
+          <Icone nome="busca" className="h-[17px] w-[17px] shrink-0 text-carvao-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value.slice(0, LIMITE.busca))} maxLength={LIMITE.busca} placeholder="Buscar nome, VC-0001 ou o que pediu" className="w-full min-w-0 bg-transparent text-[15px] text-carvao-900 outline-none placeholder:text-carvao-400" aria-label="Buscar potencial" />
+        </label>
+        <BotaoIcone icone="volta" dica="Atualizar a lista" onClick={recarregar} />
         {dados.totais.tirados ? (
-          <button type="button" onClick={() => setFiltro(filtro === "tirados" ? "todos" : "tirados")} className={`rounded-full px-3 py-1.5 text-[13px] font-semibold ${filtro === "tirados" ? "bg-botao text-white" : "bg-preenche text-carvao-700"}`}>
-            🚫 Tirados ({dados.totais.tirados})
+          <button type="button" onClick={() => setFiltro(filtro === "tirados" ? "todos" : "tirados")} className={`vc-chip px-2.5 py-1.5 text-[13px] ${filtro === "tirados" ? "sel" : ""}`} title="Os que a equipe tirou da lista">
+            Tirados {dados.totais.tirados}
           </button>
         ) : null}
       </div>
 
       {filtro === "fechados" ? (
-        <ul className="grid gap-2">
-          {dados.fechados.length === 0 ? <li className="cartao p-6 text-center text-[14px] text-carvao-500">Ninguém com plano ativo ainda.</li> : null}
+        <div className="vc-grupo" style={{ "--fio-esq": "64px" } as React.CSSProperties}>
+          {dados.fechados.length === 0 ? <p className="p-6 text-center text-[14px] text-carvao-500">Ninguém com plano ativo ainda.</p> : null}
           {dados.fechados.map((f) => (
-            <li key={f.id} className="cartao flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold text-carvao-900">{f.nome} <span className="font-normal text-carvao-400">{f.codigo}</span></p>
-                <p className="text-[13px] text-carvao-600">✅ {f.paciente} · {f.plano}</p>
-              </div>
-              <button type="button" onClick={() => router.push(`/painel/conversas?c=${f.id}`)} className="botao-secundario text-[13px]">💬 Abrir conversa</button>
-            </li>
+            <button key={f.id} type="button" onClick={() => router.push(`/painel/conversas?c=${f.id}`)} className="vc-item w-full text-left">
+              <Avatar nome={f.nome} cor="#34c759" tamanho={36} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold text-carvao-900">{f.nome} <span className="font-normal text-carvao-400">{f.codigo}</span></span>
+                <span className="block truncate text-[13px] text-carvao-600">{f.paciente} · {f.plano}</span>
+              </span>
+              <Icone nome="seta" className="h-4 w-4 shrink-0 text-carvao-300" />
+            </button>
           ))}
-        </ul>
+        </div>
       ) : lista.length === 0 ? (
-        <p className="cartao p-6 text-center text-[14px] text-carvao-500">Nenhum cliente aqui.</p>
+        <p className="vc-grupo p-6 text-center text-[14px] text-carvao-500">Nenhum cliente aqui.</p>
       ) : (
-        <ul className="grid gap-2">
+        <div className="vc-grupo" style={{ "--fio-esq": "64px" } as React.CSSProperties}>
           {lista.map((p) => (
-            <li key={p.id} className={`cartao flex flex-wrap items-start gap-3 px-4 py-3 ${p.semResposta ? "border-l-4 border-rose-500" : p.esperando ? "border-l-4 border-amber-500" : ""}`} data-testid="potencial">
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-x-2 text-[15px] font-semibold text-carvao-900">
-                  <span>{TEMP[p.temperatura]} {p.nome}</span>
-                  <span className="text-[12px] font-normal text-carvao-400">{p.codigo}</span>
-                  {p.setor ? <span className="rounded-full bg-preenche px-2 py-0.5 text-[11px] font-semibold text-carvao-600">{p.setor === "TERAPIAS" ? "🧩 Terapias" : "🩺 Consultas"}</span> : null}
-                  {p.naoLidas ? <span className="rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{p.naoLidas}</span> : null}
-                </p>
-                {p.pediu ? <p className="mt-0.5 line-clamp-2 text-[13px] text-carvao-700">💬 “{p.pediu}”</p> : null}
-                <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-carvao-500">
-                  <span>{haQuanto(p.ultimaEm)}{p.ultimaDirecao === "ENTRADA" ? " · o cliente falou por último" : p.ultimaDirecao === "SAIDA" ? " · a clínica falou por último" : ""}</span>
-                  {p.semResposta ? <span className="font-semibold text-rose-600">🆘 ninguém respondeu ainda</span> : p.esperando ? <span className="font-semibold text-amber-700">⏳ esperando resposta</span> : null}
-                  {p.parou ? <span>🧊 parou, vale um repique</span> : null}
-                  {p.agendado ? <span>📅 {p.agendado.dia.split("-").reverse().slice(0, 2).join("/")} às {p.agendado.hora} · {p.agendado.nomeTipo}</span> : null}
-                  {p.fezConsulta ? <span className="font-semibold text-vitta-700">🩺 já fez consulta · ofereça o Plano Terapêutico</span> : null}
-                  {p.paciente ? <span>👶 {p.paciente}</span> : null}
-                  {p.responsavel ? <span>👤 {p.responsavel.id === euId ? "na minha carteira" : p.responsavel.nome}</span> : <span>📥 sem dona</span>}
-                  {p.resolvida ? <span>✅ resolvida</span> : null}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {filtro === "tirados" ? (
-                  <button type="button" onClick={() => tirar(p, false)} className="botao-secundario text-[13px]">↩ Voltar pra lista</button>
-                ) : (
-                  <>
-                    <button type="button" onClick={() => abrir(p)} className="botao-secundario text-[13px]">👀 Abrir</button>
-                    <button type="button" onClick={() => abrir(p, fraseRetomada(p))} className="botao-primario text-[13px]" title="Abre a conversa com a frase pronta na caixa; você confere e envia">✍️ Abrir com a frase</button>
-                    <button type="button" onClick={() => copiar(p)} className="rounded-full px-2.5 py-1.5 text-[13px] text-carvao-600 hover:bg-preenche" title="Copiar a frase de retomada">📋</button>
-                    {p.semDona ? <button type="button" onClick={() => pegar(p)} className="rounded-full bg-vitta-50 px-3 py-1.5 text-[13px] font-semibold text-vitta-700 ring-1 ring-inset ring-vitta-200">📥 Pôr na minha carteira</button> : null}
-                    <button type="button" onClick={() => tirar(p, true)} className="rounded-full px-2.5 py-1.5 text-[13px] text-carvao-500 hover:bg-preenche" title="Não é potencial: sai da lista">🚫</button>
-                  </>
-                )}
-              </div>
-            </li>
+            <div key={p.id} className="vc-item" data-alerta={p.semResposta ? "" : p.esperando ? "ambar" : undefined} data-testid="potencial">
+              {/* a linha inteira abre a conversa (sem frase); o botão Responder abre com a frase pronta */}
+              <button type="button" onClick={() => (filtro === "tirados" ? null : abrir(p))} className="flex min-w-0 flex-1 items-center gap-3 text-left" title="Abrir a conversa">
+                <span className="relative shrink-0">
+                  <Avatar nome={p.nome} cor={p.responsavel ? "#0a9ea8" : "#8e8e93"} tamanho={36} />
+                  <span className="absolute -bottom-1 -right-1 text-[12px]" aria-label={p.temperatura}>{TEMP[p.temperatura]}</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[15px] font-semibold text-carvao-900">{p.nome}</span>
+                    <span className="shrink-0 text-[12px] text-carvao-400">{p.codigo}</span>
+                    {p.setor ? <span className="vc-tag shrink-0">{p.setor === "TERAPIAS" ? "Terapias" : "Consultas"}</span> : null}
+                    {p.naoLidas ? <span className="shrink-0 rounded-full bg-rose-500 px-1.5 text-[11px] font-bold text-white">{p.naoLidas}</span> : null}
+                  </span>
+                  {p.pediu ? <span className="mt-0.5 block truncate text-[13.5px] text-carvao-700">“{p.pediu}”</span> : null}
+                  <span className="mt-0.5 flex min-w-0 flex-wrap gap-x-2 text-[12px] text-carvao-500">
+                    <span>{haQuanto(p.ultimaEm)}</span>
+                    {p.semResposta ? <span className="font-semibold text-rose-600">ninguém respondeu ainda</span> : p.esperando ? <span className="font-semibold text-amber-700">esperando resposta</span> : p.parou ? <span>parou · vale um repique</span> : null}
+                    {p.agendado ? <span>📅 {p.agendado.dia.split("-").reverse().slice(0, 2).join("/")} às {p.agendado.hora} · {p.agendado.nomeTipo}</span> : null}
+                    {p.fezConsulta ? <span className="font-semibold text-vitta-700">já fez consulta · ofereça o Plano Terapêutico</span> : null}
+                    {p.paciente ? <span className="truncate">👶 {p.paciente}</span> : null}
+                    <span>{p.responsavel ? (p.responsavel.id === euId ? "na sua carteira" : p.responsavel.nome) : "sem dona"}</span>
+                  </span>
+                </span>
+              </button>
+              {filtro === "tirados" ? (
+                <button type="button" onClick={() => tirar(p, false)} className="botao-secundario shrink-0">Voltar pra lista</button>
+              ) : (
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <button type="button" onClick={() => abrir(p, fraseRetomada(p))} className="botao-primario hidden sm:inline-flex" title="Abre a conversa com a frase pronta na caixa; você confere e envia">Responder</button>
+                  <BotaoIcone icone="enviar" tom="marca" dica="Responder: abre a conversa com a frase pronta" onClick={() => abrir(p, fraseRetomada(p))} testid="responder-icone" />
+                  <MenuAcoes
+                    itens={[
+                      { rotulo: "Abrir com a frase", icone: "enviar", onClick: () => abrir(p, fraseRetomada(p)) },
+                      { rotulo: "Abrir sem a frase", icone: "conversa", onClick: () => abrir(p) },
+                      { rotulo: "Copiar a frase", icone: "nota", onClick: () => copiar(p) },
+                      { rotulo: "Pôr na minha carteira", icone: "carteira", onClick: () => pegar(p), oculto: !p.semDona },
+                      { rotulo: "Não é potencial", icone: "fechar", onClick: () => tirar(p, true), perigo: true },
+                    ]}
+                  />
+                </div>
+              )}
+            </div>
           ))}
-        </ul>
+        </div>
       )}
       <p className="mt-4 text-[12px] text-carvao-400">Regra fixa, sem IA: entra quem escreveu pra clínica e ainda não tem plano ativo no VittaMed. Nada é enviado sozinho: a frase vai pra caixa de escrever e você toca em enviar.</p>
     </>
