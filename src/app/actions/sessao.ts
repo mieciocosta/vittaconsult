@@ -24,7 +24,8 @@ async function contaPeloVittamed(login: string, senha: string): Promise<{ id: st
     if (!r.configurado) return { erro: "A entrada pelo CPF usa a ponte com o VittaMed, que ainda não está configurada. Entre com o e-mail e a senha daqui." };
     if (/429/.test(r.erro)) return { erro: "Muitas tentativas. Tente de novo em alguns minutos." };
     if (/403/.test(r.erro)) return { erro: "O acesso desta conta no VittaMed está desligado." };
-    if (/401/.test(r.erro)) return { erro: "CPF ou senha inválidos." };
+    if (/401/.test(r.erro)) return { erro: /token/i.test(r.erro) ? "A chave da ponte com o VittaMed não confere (INTEGRACAO_TOKEN diferente nos dois Railways)." : "CPF ou senha inválidos no VittaMed. Digite o CPF exatamente como entra lá." };
+    if (/400/.test(r.erro)) return { erro: "O VittaMed não aceitou esse login: digite o CPF exatamente como entra lá." };
     return { erro: "Não consegui conferir no VittaMed agora. Tente de novo ou entre com o e-mail e a senha daqui." };
   }
   const la: ContaVittamed = r.dados.usuario;
@@ -46,7 +47,9 @@ export async function entrar(_anterior: EstadoLogin, dados: FormData): Promise<E
   let email = String(dados.get("email") ?? "").trim().toLowerCase();
   const senha = String(dados.get("senha") ?? "");
   if (!email || !senha) return { erro: "Informe o CPF (ou e-mail) e a senha." };
-  const pareceCpf = !email.includes("@") && /^[\d.\-\s/]+$/.test(email) && email.replace(/\D/g, "").length === 11;
+  // CPF = só dígitos (com ou sem pontos), do jeito que a pessoa entra no VittaMed: lá o login confere o que está GRAVADO, então não exigimos "11 certinho"
+  const digitos = email.replace(/\D/g, "");
+  const pareceCpf = !email.includes("@") && /^[\d.\-\s/]+$/.test(email) && digitos.length >= 8 && digitos.length <= 14;
   if (pareceCpf) {
     const cpf = email.replace(/\D/g, "");
     // 1) a senha DAQUI, pra quem a direção ligou o CPF em Equipe
@@ -60,8 +63,10 @@ export async function entrar(_anterior: EstadoLogin, dados: FormData): Promise<E
     const r = await contaPeloVittamed(cpf, senha);
     if ("erro" in r) {
       await auditar(null, "login_falhou", `cpf-${cpf.slice(-3)}`);
+      await guardarUltimaEntrada(false, r.erro, cpf.length);
       return { erro: r.erro };
     }
+    await guardarUltimaEntrada(true, null, cpf.length);
     await entrarPeloVittamed(r);
   }
   // Basta o nome antes do @: "miecio" vira miecio@vittalissaude.com.br.
@@ -81,6 +86,12 @@ export async function entrar(_anterior: EstadoLogin, dados: FormData): Promise<E
   await criarSessao(usuario.id);
   await auditar(usuario.id, "login");
   redirect(usuario.senhaTrocadaEm ? "/painel/conversas" : "/trocar-senha");
+}
+
+/** A última entrada pelo CPF, pra direção ver na Integração o que o VittaMed respondeu (sem o CPF, só quantos dígitos). */
+async function guardarUltimaEntrada(ok: boolean, motivo: string | null, digitos: number) {
+  const valor = { quando: new Date().toISOString(), ok, motivo, digitos };
+  await prisma.configuracao.upsert({ where: { chave: "ponte_login_ultima" }, create: { chave: "ponte_login_ultima", valor }, update: { valor } }).catch(() => null);
 }
 
 /** Entrou com a senha do VittaMed: a provisória daqui deixa de ser cobrada (a senha dela é a de lá). */

@@ -31,6 +31,7 @@ export default async function PaginaIntegracao() {
     prisma.plano.count({ where: { status: "ativo" } }),
   ]);
   const ultimaFicha = (await prisma.configuracao.findUnique({ where: { chave: "ponte_ficha_ultima" } }).catch(() => null))?.valor as { quando: string; ok: boolean; motivo: string | null } | undefined;
+  const ultimoLogin = (await prisma.configuracao.findUnique({ where: { chave: "ponte_login_ultima" } }).catch(() => null))?.valor as { quando: string; ok: boolean; motivo: string | null; digitos: number } | undefined;
   const responde = status?.ok === true;
   const erroPonte = status && !status.ok && "erro" in status ? status.erro : null;
 
@@ -78,6 +79,14 @@ export default async function PaginaIntegracao() {
         <p className="mt-1 text-[14px] text-carvao-600">Quem toca em Ficha entra no VittaMed sem passar pelo login, desde que tenha conta ativa lá com o MESMO e-mail daqui. O VittaMed precisa estar com a entrada pela ponte publicada.</p>
         <p className={`mt-2 rounded-xl px-3 py-2 text-[13px] ${ultimaFicha ? (ultimaFicha.ok ? "bg-emerald-500/10 text-emerald-800" : "bg-rose-500/10 text-rose-700") : "bg-preenche text-carvao-500"}`} data-testid="ficha-ultima">
           {ultimaFicha ? `Última tentativa ${rotuloDia(ultimaFicha.quando)} às ${hora(ultimaFicha.quando)}: ${ultimaFicha.ok ? "entrou logado ✅" : `não deu · ${ultimaFicha.motivo ?? "sem detalhe"}`}` : "Ninguém abriu uma ficha ainda."}
+        </p>
+      </section>
+
+      <section className="cartao mt-5 p-5">
+        <h2 className="text-[17px] font-semibold text-carvao-900">🔑 Entrar com o CPF e a senha do VittaMed</h2>
+        <p className="mt-1 text-[14px] text-carvao-600">Na tela de entrada, o CPF (do jeito que a pessoa entra no VittaMed) e a senha de lá. O VittaMed confere e responde; a senha nunca é guardada aqui. Quem ainda não tem acesso aqui não entra: crie em Equipe.</p>
+        <p className={`mt-2 rounded-xl px-3 py-2 text-[13px] ${ultimoLogin ? (ultimoLogin.ok ? "bg-emerald-500/10 text-emerald-800" : "bg-rose-500/10 text-rose-700") : "bg-preenche text-carvao-500"}`} data-testid="login-ultimo">
+          {ultimoLogin ? `Última entrada pelo CPF ${rotuloDia(ultimoLogin.quando)} às ${hora(ultimoLogin.quando)} (${ultimoLogin.digitos} dígitos): ${ultimoLogin.ok ? "entrou ✅" : `não deu · ${ultimoLogin.motivo ?? "sem detalhe"}`}` : "Ninguém tentou entrar pelo CPF ainda."}
         </p>
       </section>
 

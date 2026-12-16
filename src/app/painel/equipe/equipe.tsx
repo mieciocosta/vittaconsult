@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { Avatar } from "@/components/ui";
 import { avisar } from "@/components/ilha";
-import { criarMembro, alternarAtivo, novaProvisoria, mudarCadastro, type EstadoEquipe } from "@/app/actions/equipe";
+import { criarMembro, alternarAtivo, novaProvisoria, mudarCadastro, definirSenha, type EstadoEquipe } from "@/app/actions/equipe";
 
 type Membro = { id: string; nome: string; email: string; emailVittamed?: string | null; papel: string; setores: string[]; cor: string; ativo: boolean; senhaTrocada: boolean; conversas: number };
 const PAPEIS: Record<string, string> = { MASTER: "Direção", GESTAO: "Gestão", SUPERVISAO: "Supervisão do setor", ATENDENTE: "Atendente" };
@@ -14,6 +14,8 @@ export default function Equipe({ euId, equipe }: { euId: string; equipe: Membro[
   const [novo, setNovo] = useState(false);
   const [provisoria, setProvisoria] = useState<EstadoEquipe | null>(null);
   const [, iniciar] = useTransition();
+  const [definindo, setDefinindo] = useState<string | null>(null); // id da conta com a caixa "Definir senha" aberta
+  const [senhaNova, setSenhaNova] = useState("");
   const mostrar = provisoria ?? (estado.provisoria ? estado : null);
 
   return (
@@ -66,6 +68,18 @@ export default function Equipe({ euId, equipe }: { euId: string; equipe: Membro[
                 );
               })}
             </div>
+            {/* 🔑 Definir senha: a direção digita a senha de qualquer conta, a própria inclusive (16/12); nunca passa pelo código */}
+            {u.ativo ? (
+              definindo === u.id ? (
+                <form className="flex flex-wrap items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); const v = senhaNova; iniciar(async () => { const r = await definirSenha(u.id, v); if (r.erro) { avisar(r.erro); return; } avisar(r.ok ?? "Senha definida"); setDefinindo(null); setSenhaNova(""); }); }}>
+                  <input type="password" autoComplete="new-password" value={senhaNova} onChange={(e) => setSenhaNova(e.target.value)} placeholder="senha nova (8+)" className="campo w-[170px] px-2 py-1 text-[13px]" data-testid={`senha-nova-${u.id}`} autoFocus />
+                  <button type="submit" className="botao-primario px-3 py-1 text-[13px]" disabled={senhaNova.length < 8}>Gravar</button>
+                  <button type="button" className="botao-fantasma text-[13px]" onClick={() => { setDefinindo(null); setSenhaNova(""); }}>Cancelar</button>
+                </form>
+              ) : (
+                <button type="button" onClick={() => { setDefinindo(u.id); setSenhaNova(""); }} className="botao-fantasma text-[13px]" data-testid={`definir-senha-${u.id}`}>🔑 Definir senha</button>
+              )
+            ) : null}
             {u.id !== euId ? (
               <div className="flex gap-1">
                 {u.ativo ? <button type="button" onClick={() => iniciar(async () => setProvisoria(await novaProvisoria(u.id)))} className="botao-fantasma text-[13px]">Nova senha provisória</button> : null}

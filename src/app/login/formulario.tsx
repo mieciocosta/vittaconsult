@@ -24,7 +24,7 @@ export default function FormularioLogin() {
   const [estado, acao] = useActionState<EstadoLogin, FormData>(entrar, {});
   const [usuario, setUsuario] = useState("");
   // Digitou CPF (o costume do VittaMed): avisa na hora, antes de tentar.
-  const pareceCpf = !usuario.includes("@") && /^[\d.\-\s/]+$/.test(usuario) && usuario.replace(/\D/g, "").length >= 11;
+  const pareceCpf = !usuario.includes("@") && /^[\d.\-\s/]+$/.test(usuario) && usuario.replace(/\D/g, "").length >= 8;
 
   return (
     <form action={acao} className="space-y-4">

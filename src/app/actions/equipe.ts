@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { exigirSessao } from "@/lib/auth";
+import { exigirSessao, senhasPadrao } from "@/lib/auth";
 import { podeAdministrar } from "@/lib/permissoes";
 import { auditar } from "@/lib/auditoria";
 import type { Papel, Setor } from "@/generated/prisma/enums";
@@ -71,6 +71,19 @@ export async function novaProvisoria(id: string): Promise<EstadoEquipe> {
   await prisma.usuario.update({ where: { id }, data: { senhaHash: await bcrypt.hash(provisoria, 10), senhaTrocadaEm: null } });
   await auditar(s.id, "senha_provisoria", id);
   return { ok: `Senha provisória nova pra ${u.nome}. A antiga deixou de valer agora.`, provisoria, nome: u.nome, email: u.email };
+}
+
+/** A direção DEFINE a senha de uma conta (a própria inclusive), digitando na tela (16/12, o dono: "atualiza para…"):
+    nunca passa pelo código; 8+ caracteres, não a padrão; já vale como senha dela (sem a troca obrigatória). */
+export async function definirSenha(id: string, senha: string): Promise<EstadoEquipe> {
+  const s = await direcao();
+  const u = await prisma.usuario.findUnique({ where: { id }, select: { nome: true, email: true, ativo: true } });
+  if (!u || !u.ativo) return { erro: "Conta não encontrada ou desligada." };
+  if (senha.length < 8 || senha.length > 64) return { erro: "A senha precisa ter de 8 a 64 caracteres." };
+  if (senhasPadrao().some((p) => p.toLowerCase() === senha.toLowerCase())) return { erro: "Essa é a senha padrão da equipe. Escolha outra." };
+  await prisma.usuario.update({ where: { id }, data: { senhaHash: await bcrypt.hash(senha, 10), senhaTrocadaEm: new Date() } });
+  await auditar(s.id, "senha_definida", id);
+  return { ok: `Senha de ${u.nome} definida. Já vale pra entrar com o e-mail ${u.email}${id === s.id ? " (ou com o seu CPF, se estiver ligado)" : ""}.` };
 }
 
 export async function mudarCadastro(id: string, dados: { papel?: Papel; setores?: Setor[]; emailVittamed?: string | null }) {

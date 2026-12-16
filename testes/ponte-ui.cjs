@@ -360,6 +360,21 @@ async function entrar(page) {
     await page.click("button[type=submit]");
     await page.waitForURL(/\/painel/, { timeout: 20000 });
     await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });
+    confere(/não deu/.test(await page.locator("[data-testid=login-ultimo]").innerText()), "Integração mostra a última entrada pelo CPF que não deu, com o motivo");
+    // 🔑 Definir senha: a direcao grava a propria senha digitando na tela
+    await page.goto(`${BASE}/painel/equipe`, { waitUntil: "load" });
+    await page.locator("[data-testid^=definir-senha-]").first().click();
+    await page.locator("[data-testid^=senha-nova-]").first().fill("Outra-Senha-Teste-9");
+    await page.click("button:has-text('Gravar')");
+    await page.waitForTimeout(1500);
+    await page.click("button[aria-label='Sair']");
+    await page.waitForURL(/\/login/, { timeout: 20000 });
+    await page.fill("#email", "miecio");
+    await page.fill("#senha", "Outra-Senha-Teste-9");
+    await page.click("button[type=submit]");
+    await page.waitForURL(/\/painel/, { timeout: 20000 });
+    confere(/\/painel/.test(page.url()), "a senha definida pela direção na Equipe já entra pelo e-mail");
+    await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });
     const r = await (await fetch(`${MOCK}/__chamadas`)).json();
     confere(r.chamadas >= 6, `o servidor chamou o mock (${r.chamadas} chamadas), nunca o navegador`);
   }

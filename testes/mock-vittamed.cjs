@@ -62,6 +62,7 @@ http
         const { login, senha } = JSON.parse(corpo || "{}");
         const l = String(login || "").toLowerCase();
         if (l === "12345678909" && senha === "Senha-Vittamed-Ficticia-1") return json(200, { ok: true, usuario: { id: 1, nome: "Miecio Teste", email: null, cpf: "12345678909", perfil: "admin" } });
+        if (l === "1234567890" && senha === "Senha-Vittamed-Ficticia-3") return json(200, { ok: true, usuario: { id: 7, nome: "Dez Digitos Teste", email: null, cpf: "1234567890", perfil: "recepcao" } });
         if (l === "98765432100" && senha === "Senha-Vittamed-Ficticia-2") return json(200, { ok: true, usuario: { id: 9, nome: "Jesseca Teste", email: null, cpf: "98765432100", perfil: "recepcao" } });
         return json(401, { erro: "CPF ou senha inválidos." });
       });
@@ -73,7 +74,7 @@ http
         const { login, destino } = JSON.parse(corpo || "{}");
         const email = String(login || "");
         // como o VittaMed de verdade: CPF (11 digitos) ou e-mail
-        if (!/@/.test(email) && email.replace(/\D/g, "").length !== 11) return json(400, { erro: "Login obrigatório: o CPF (11 dígitos) ou o e-mail da conta no VittaMed." });
+        if (!/@/.test(email) && (email.replace(/\D/g, "").length < 8 || email.replace(/\D/g, "").length > 14)) return json(400, { erro: "Login obrigatório: o CPF (11 dígitos) ou o e-mail da conta no VittaMed." });
         if (/semconta/.test(email)) return json(404, { erro: "Não há conta ativa no VittaMed com este e-mail." });
         if (/^00000000000$/.test(email)) return json(404, { erro: "Não há conta ativa no VittaMed com este CPF." });
         const b = `bilhete-${Date.now()}-${bilhetes.length}`;
