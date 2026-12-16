@@ -27,3 +27,5 @@ As regras de negócio, as decisões do dono e as lições que custaram caro est�
 ## Ponte com o VittaMed
 
 O paciente, a agenda, as sessões e os planos nascem no VittaMed; o VittaConsult só lê (de 10 em 10 minutos) pra mostrar ao lado de cada conversa. Variáveis no Railway: `VITTAMED_API_URL` e `INTEGRACAO_TOKEN` (a mesma chave nos dois projetos). Contrato em `docs/integracao-vittamed.md`.
+
+O auto deploy do Railway precisa estar ligado em Settings → Source; com ele, cada push na `main` entra no ar em ~3 min.
