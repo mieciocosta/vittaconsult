@@ -12,6 +12,9 @@ const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
 const dia = (n) => new Date(new Date(`${hoje}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
 const ano = Number(hoje.slice(0, 4));
 const agora = new Date().toISOString();
+// a sessão de HOJE fica sempre à frente do relógio de São Luís (de madrugada as 16:00 já passaram e a faixa mostrava "Último")
+const horaSLZ = new Date(Date.now() - 3 * 3600000).getUTCHours();
+const horaHoje = horaSLZ >= 16 ? (horaSLZ >= 22 ? "23:50" : "22:30") : "16:00";
 
 const profissionais = [
   { id: 1, nome: "Dra. Camila Exemplo", perfil: "neuropediatra", especialidades: ["Neuropediatria"], cor: "#5856d6", ativo: true },
@@ -26,7 +29,7 @@ const atendimentos = [
   { id: 7001, paciente_id: 501, profissional_id: 1, data: dia(-30), hora: "09:00", hora_fim: "09:40", tipo: "consulta", nome_tipo: "Consulta", status: "finalizado", presenca: "presente", sessao_numero: null, local: "clínica", setor: "consultas", especialidade: "Neuropediatria", atualizado_em: agora },
   { id: 7002, paciente_id: 501, profissional_id: 1, data: dia(2), hora: "11:00", hora_fim: null, tipo: "retorno", nome_tipo: "Retorno", status: "confirmado", presenca: null, sessao_numero: null, local: "clínica", setor: "consultas", especialidade: "Neuropediatria", atualizado_em: agora },
   { id: 7003, paciente_id: 502, profissional_id: 2, data: dia(-7), hora: "16:00", hora_fim: null, tipo: "sessao", nome_tipo: "Sessão", status: "faltou", presenca: "falta", sessao_numero: 3, local: "clínica", setor: "terapias", especialidade: "Fonoaudiologia", atualizado_em: agora },
-  { id: 7004, paciente_id: 502, profissional_id: 2, data: dia(0), hora: "16:00", hora_fim: null, tipo: "sessao", nome_tipo: "Sessão", status: "agendado", presenca: null, sessao_numero: 4, local: "clínica", setor: "terapias", especialidade: "Fonoaudiologia", atualizado_em: agora },
+  { id: 7004, paciente_id: 502, profissional_id: 2, data: dia(0), hora: horaHoje, hora_fim: null, tipo: "sessao", nome_tipo: "Sessão", status: "agendado", presenca: null, sessao_numero: 4, local: "clínica", setor: "terapias", especialidade: "Fonoaudiologia", atualizado_em: agora },
 ];
 const planos = [
   { id: 9001, paciente_id: 502, profissional_id: 2, titulo: "Pacote de fonoaudiologia · 8 sessões", especialidade: "Fonoaudiologia", total_sessoes: 8, feitas: 3, restantes: 5, acabando: false, frequencia_semanal: 1, inicio: dia(-30), fim: null, status: "ativo", local: "clínica", atualizado_em: agora },
@@ -55,9 +58,12 @@ http
       let corpo = "";
       req.on("data", (c) => (corpo += c));
       return req.on("end", () => {
-        const { email, destino } = JSON.parse(corpo || "{}");
-        if (!/@/.test(email || "")) return json(400, { erro: "E-mail obrigatório" });
+        const { login, destino } = JSON.parse(corpo || "{}");
+        const email = String(login || "");
+        // como o VittaMed de verdade: CPF (11 digitos) ou e-mail
+        if (!/@/.test(email) && email.replace(/\D/g, "").length !== 11) return json(400, { erro: "Login obrigatório: o CPF (11 dígitos) ou o e-mail da conta no VittaMed." });
         if (/semconta/.test(email)) return json(404, { erro: "Não há conta ativa no VittaMed com este e-mail." });
+        if (/^00000000000$/.test(email)) return json(404, { erro: "Não há conta ativa no VittaMed com este CPF." });
         const b = `bilhete-${Date.now()}-${bilhetes.length}`;
         bilhetes.push({ b, email, destino });
         json(200, { url: `http://localhost:${PORTA}/api/auth/ponte?b=${b}`, valida_s: 60 });

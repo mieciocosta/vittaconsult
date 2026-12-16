@@ -88,4 +88,5 @@ export const listarPlanos = () => chamar<{ itens: PlanoVittamed[] }>("/api/integ
  * logado AQUI entrar la ja logado (mesmo e-mail nos dois). O navegador nunca
  * ve o token da ponte; recebe so a URL de entrada. Sem conta la = `erro`.
  */
-export const pedirAcesso = (email: string, destino: string) => chamar<{ url: string; valida_s: number }>("/api/integracao/acesso", { email, destino, origem: "vittaconsult" });
+/** Pede o bilhete de entrada com o MESMO login da tela do VittaMed: CPF (só dígitos) ou e-mail. `email` vai junto pra um VittaMed antigo que só conhece o e-mail. */
+export const pedirAcesso = (login: string, destino: string) => chamar<{ url: string; valida_s: number }>("/api/integracao/acesso", { login, email: login.includes("@") ? login : undefined, destino, origem: "vittaconsult" });

@@ -75,8 +75,11 @@ export async function novaProvisoria(id: string): Promise<EstadoEquipe> {
 
 export async function mudarCadastro(id: string, dados: { papel?: Papel; setores?: Setor[]; emailVittamed?: string | null }) {
   if (dados.emailVittamed !== undefined) {
-    const e = String(dados.emailVittamed ?? "").trim().toLowerCase();
-    if (e && !/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e)) return { erro: "E-mail do VittaMed inválido." };
+    // o login do VittaMed: CPF (guardado só com os dígitos) ou e-mail
+    const bruto = String(dados.emailVittamed ?? "").trim().toLowerCase();
+    const e = bruto.includes("@") ? bruto : bruto.replace(/\D/g, "");
+    if (e && !bruto.includes("@") && e.length !== 11) return { erro: "O login do VittaMed é o CPF (11 dígitos) ou um e-mail." };
+    if (e && bruto.includes("@") && !/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e)) return { erro: "E-mail do VittaMed inválido." };
     dados = { ...dados, emailVittamed: e || null };
   }
   const s = await direcao();

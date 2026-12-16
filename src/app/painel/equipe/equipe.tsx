@@ -39,12 +39,12 @@ export default function Equipe({ euId, equipe }: { euId: string; equipe: Membro[
               <p className="text-[12px] text-carvao-500">{u.email} · {u.conversas} na carteira · {u.senhaTrocada ? "senha própria" : "⏳ ainda com a provisória"}</p>
               {/* a ficha abre logada no VittaMed pela conta de LÁ: quando o e-mail de lá é outro, a direção liga aqui (16/12) */}
               <label className="mt-1 flex items-center gap-1.5 text-[12px] text-carvao-500">
-                <span className="shrink-0">🩺 E-mail no VittaMed:</span>
+                <span className="shrink-0">🩺 Login no VittaMed (CPF ou e-mail):</span>
                 <input
-                  type="text" inputMode="email" defaultValue={u.emailVittamed ?? ""} placeholder={`o mesmo (${u.email})`} disabled={!u.ativo}
+                  type="text" inputMode="email" defaultValue={u.emailVittamed ?? ""} placeholder="o CPF com que entra lá" disabled={!u.ativo}
                   data-testid={`email-vittamed-${u.id}`}
                   className="campo w-full max-w-[280px] px-2 py-1 text-[12px]"
-                  onBlur={(e) => { const v = e.target.value.trim(); if (v === (u.emailVittamed ?? "")) return; iniciar(async () => { const r = await mudarCadastro(u.id, { emailVittamed: v }); if (r && "erro" in r && r.erro) { avisar(r.erro); return; } avisar(v ? `A ficha de ${u.nome.split(" ")[0]} abre logada por ${v}` : "Volta a usar o mesmo e-mail daqui"); }); }}
+                  onBlur={(e) => { const v = e.target.value.trim(); if (v === (u.emailVittamed ?? "")) return; iniciar(async () => { const r = await mudarCadastro(u.id, { emailVittamed: v }); if (r && "erro" in r && r.erro) { avisar(r.erro); return; } avisar(v ? `A ficha de ${u.nome.split(" ")[0]} abre logada com esse login` : "Volta a usar o e-mail daqui"); }); }}
                 />
               </label>
             </div>

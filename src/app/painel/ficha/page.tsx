@@ -10,7 +10,7 @@ export default async function PaginaFicha({ searchParams }: { searchParams: Prom
   const s = await exigirSessao();
   const { m, l } = await searchParams;
   const link = l && /^https?:\/\//.test(l) ? l : null;
-  const semConta = /conta ativa|e-mail/i.test(m ?? "");
+  const semConta = /conta ativa|e-mail|cpf|login/i.test(m ?? "");
   const token = /401|token/i.test(m ?? "");
   return (
     <main className="mx-auto w-full max-w-[640px] flex-1 px-4 pb-[calc(120px+env(safe-area-inset-bottom,0px))] pt-8 lg:px-7">
@@ -19,7 +19,7 @@ export default async function PaginaFicha({ searchParams }: { searchParams: Prom
         <h1 className="mt-1 text-[24px] font-bold tracking-[-0.02em] text-carvao-900">Não consegui entrar já logado no VittaMed</h1>
         <p className="mt-2 text-[14px] text-carvao-700">
           {semConta
-            ? <>O VittaMed não tem uma conta ativa com o e-mail usado (<b>{s.email}</b>). Dois jeitos de resolver: a direção põe este e-mail na sua conta do VittaMed (Usuários, lá), ou escreve aqui em <b>Equipe → 🩺 E-mail no VittaMed</b> o e-mail que a sua conta de lá já tem.</>
+            ? <>O VittaMed não achou a sua conta pelo login usado. Lá se entra pelo <b>CPF</b>: a direção escreve o seu CPF em <b>Equipe → 🩺 Login no VittaMed</b> (aqui no VittaConsult) e a ficha passa a abrir logada. Também vale pôr o e-mail <b>{s.email}</b> na sua conta de lá (Usuários, no VittaMed).</>
             : token
               ? <>O VittaMed recusou a chave da ponte. A variável <code className="rounded bg-preenche px-1">INTEGRACAO_TOKEN</code> precisa ser a MESMA nos dois projetos do Railway.</>
               : <>O VittaMed respondeu: <b>{m || "sem detalhe"}</b>.</>}

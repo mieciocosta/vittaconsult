@@ -23,9 +23,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   if (!p?.externoId) return NextResponse.json({ erro: "Este paciente não veio do VittaMed." }, { status: 404 });
   const comum = linkFichaVittamed(p.externoId);
   if (!comum || !pontePronta()) return NextResponse.json({ erro: "A ponte com o VittaMed não está configurada." }, { status: 503 });
-  // a conta no VittaMed pode ter outro e-mail: a direção liga as duas em Equipe ("E-mail no VittaMed")
+  // o login no VittaMed é o CPF (ou um e-mail de lá): a direção liga as contas em Equipe ("Login no VittaMed"); vazio = o e-mail daqui
   const eu = await prisma.usuario.findUnique({ where: { id: s.id }, select: { emailVittamed: true } });
-  const emailLa = (eu?.emailVittamed ?? "").trim().toLowerCase() || s.email;
+  const guardado = (eu?.emailVittamed ?? "").trim().toLowerCase();
+  const emailLa = (guardado.includes("@") ? guardado : guardado.replace(/\D/g, "")) || s.email;
   const r = await pedirAcesso(emailLa, `/pacientes/${p.externoId}`);
   const motivo = r.ok ? null : "erro" in r ? r.erro : r.aviso;
   await auditar(s.id, "abriu_ficha_vittamed", id, { logado: r.ok, motivo, outroEmail: emailLa !== s.email });
