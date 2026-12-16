@@ -1,0 +1,520 @@
+@import "tailwindcss";
+/* DM Sans auto-hospedada fica de reserva: no aparelho Apple vale a fonte do
+   sistema (SF), que e o desenho que a direcao aprovou no prototipo de 07/12;
+   nos outros, a da marca. Nenhuma depende de rede no build. */
+@import "@fontsource-variable/dm-sans/wght.css";
+
+/*
+ * Paleta do VittaConsult no idioma do iPhone (aprovada pela direcao em 07/12).
+ *
+ * Os NOMES continuam (carvao, vitta, petroleo, ouro e os de alerta rose,
+ * amber, emerald): as telas nao mudam de classe. O que mudou e que cada tom
+ * agora e uma variavel que troca com o tema. Assim as 13 telas ganham o modo
+ * escuro de uma vez, sem reescrever tela por tela.
+ *
+ * Regra que vale ouro: no escuro, os tons 50-200 viram a cor misturada ao
+ * cartao escuro (fundo de etiqueta), e os 600-900 CLAREIAM — "texto forte"
+ * da cor, no escuro, precisa ser claro. Por isso botao NAO usa vitta-600:
+ * usa --botao, que fica escuro o bastante pra letra branca nos dois temas.
+ *
+ * Gerado por um script a partir de uma tabela so; mexeu num tom, mexa no par.
+ */
+@theme {
+  /* carvao */
+  --color-carvao-50: var(--ca-50);
+  --color-carvao-100: var(--ca-100);
+  --color-carvao-200: var(--ca-200);
+  --color-carvao-300: var(--ca-300);
+  --color-carvao-400: var(--ca-400);
+  --color-carvao-500: var(--ca-500);
+  --color-carvao-600: var(--ca-600);
+  --color-carvao-700: var(--ca-700);
+  --color-carvao-800: var(--ca-800);
+  --color-carvao-900: var(--ca-900);
+  /* vitta */
+  --color-vitta-50: var(--vi-50);
+  --color-vitta-100: var(--vi-100);
+  --color-vitta-200: var(--vi-200);
+  --color-vitta-300: var(--vi-300);
+  --color-vitta-400: var(--vi-400);
+  --color-vitta-500: var(--vi-500);
+  --color-vitta-600: var(--vi-600);
+  --color-vitta-700: var(--vi-700);
+  --color-vitta-800: var(--vi-800);
+  --color-vitta-900: var(--vi-900);
+  /* petroleo */
+  --color-petroleo-50: var(--pe-50);
+  --color-petroleo-100: var(--pe-100);
+  --color-petroleo-200: var(--pe-200);
+  --color-petroleo-300: var(--pe-300);
+  --color-petroleo-400: var(--pe-400);
+  --color-petroleo-500: var(--pe-500);
+  --color-petroleo-600: var(--pe-600);
+  --color-petroleo-700: var(--pe-700);
+  --color-petroleo-800: var(--pe-800);
+  --color-petroleo-900: var(--pe-900);
+  --color-petroleo-950: var(--pe-950);
+  /* ouro */
+  --color-ouro-50: var(--ou-50);
+  --color-ouro-100: var(--ou-100);
+  --color-ouro-400: var(--ou-400);
+  --color-ouro-500: var(--ou-500);
+  --color-ouro-600: var(--ou-600);
+  /* rose */
+  --color-rose-50: var(--ro-50);
+  --color-rose-100: var(--ro-100);
+  --color-rose-200: var(--ro-200);
+  --color-rose-300: var(--ro-300);
+  --color-rose-400: var(--ro-400);
+  --color-rose-500: var(--ro-500);
+  --color-rose-600: var(--ro-600);
+  --color-rose-700: var(--ro-700);
+  --color-rose-800: var(--ro-800);
+  --color-rose-900: var(--ro-900);
+  /* amber */
+  --color-amber-50: var(--am-50);
+  --color-amber-100: var(--am-100);
+  --color-amber-200: var(--am-200);
+  --color-amber-300: var(--am-300);
+  --color-amber-400: var(--am-400);
+  --color-amber-500: var(--am-500);
+  --color-amber-600: var(--am-600);
+  --color-amber-700: var(--am-700);
+  --color-amber-800: var(--am-800);
+  --color-amber-900: var(--am-900);
+  /* emerald */
+  --color-emerald-50: var(--em-50);
+  --color-emerald-100: var(--em-100);
+  --color-emerald-200: var(--em-200);
+  --color-emerald-300: var(--em-300);
+  --color-emerald-400: var(--em-400);
+  --color-emerald-500: var(--em-500);
+  --color-emerald-600: var(--em-600);
+  --color-emerald-700: var(--em-700);
+  --color-emerald-800: var(--em-800);
+  --color-emerald-900: var(--em-900);
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-preenche: var(--preenche);
+  --color-separador: var(--separador);
+  --color-botao: var(--botao);
+  --color-botao-forte: var(--botao-forte);
+  --color-vidro: var(--vidro);
+  --color-vidro-cartao: var(--vidro-cartao);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "DM Sans Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --radius-cartao: 22px;
+  --shadow-suave: var(--sombra-1);
+  --shadow-elevado: var(--sombra-2);
+  --shadow-marca: 0 8px 24px -10px rgb(10 158 168 / 0.5);
+  --ease-mola: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+:root {
+  color-scheme: light;
+  --ca-50: #f2f2f7;
+  --ca-100: #e5e5ea;
+  --ca-200: #d1d1d6;
+  --ca-300: #c7c7cc;
+  --ca-400: #8e8e93;
+  --ca-500: #6e6e73;
+  --ca-600: #48484a;
+  --ca-700: #3a3a3c;
+  --ca-800: #1c1c1e;
+  --ca-900: #000000;
+  --vi-50: #e6f7f8;
+  --vi-100: #ccf0f2;
+  --vi-200: #99e1e5;
+  --vi-300: #5fd0d6;
+  --vi-400: #2ec2c9;
+  --vi-500: #0fb5be;
+  --vi-600: #0a9ea8;
+  --vi-700: #08808a;
+  --vi-800: #06646b;
+  --vi-900: #054e54;
+  --pe-50: #e8f2f6;
+  --pe-100: #d0e5ee;
+  --pe-200: #a3cbdd;
+  --pe-300: #6aa9c4;
+  --pe-400: #3d8dad;
+  --pe-500: #207898;
+  --pe-600: #1a6480;
+  --pe-700: #185c74;
+  --pe-800: #134a5e;
+  --pe-900: #0f3f52;
+  --pe-950: #0a2c3a;
+  --ou-50: #fbf5e9;
+  --ou-100: #f6e9cd;
+  --ou-400: #d4ab55;
+  --ou-500: #c4973b;
+  --ou-600: #a67b2b;
+  --ro-50: #fff0ef;
+  --ro-100: #ffdcda;
+  --ro-200: #ffbdb9;
+  --ro-300: #ff8f88;
+  --ro-400: #ff6159;
+  --ro-500: #ff3b30;
+  --ro-600: #e5352b;
+  --ro-700: #c42a21;
+  --ro-800: #9e2019;
+  --ro-900: #7a1913;
+  --am-50: #fff5e6;
+  --am-100: #ffe7c2;
+  --am-200: #ffd38a;
+  --am-300: #ffbd57;
+  --am-400: #ffaa2b;
+  --am-500: #ff9500;
+  --am-600: #e07d00;
+  --am-700: #b86200;
+  --am-800: #8f4b00;
+  --am-900: #6b3800;
+  --em-50: #eafaee;
+  --em-100: #d0f4da;
+  --em-200: #a6e9b8;
+  --em-300: #6fd98d;
+  --em-400: #4cd964;
+  --em-500: #34c759;
+  --em-600: #28a745;
+  --em-700: #1e8737;
+  --em-800: #176a2b;
+  --em-900: #105020;
+  --fundo: #f2f2f7;
+  --superficie: #ffffff;
+  --superficie-2: #ffffff;
+  --preenche: rgb(120 120 128 / 0.12);
+  --separador: rgb(60 60 67 / 0.14);
+  --botao: #0a9ea8;
+  --botao-forte: #08808a;
+  --vidro: rgb(242 242 247 / 0.72);
+  --vidro-cartao: rgb(255 255 255 / 0.72);
+  --sombra-1: 0 1px 1px rgb(0 0 0 / 0.03), 0 6px 24px -8px rgb(0 0 0 / 0.10);
+  --sombra-2: 0 2px 4px rgb(0 0 0 / 0.04), 0 18px 40px -16px rgb(0 0 0 / 0.22);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ca-50: #111113;
+    --ca-100: #2c2c2e;
+    --ca-200: #3a3a3c;
+    --ca-300: #48484a;
+    --ca-400: #8e8e93;
+    --ca-500: #a1a1a6;
+    --ca-600: #c7c7cc;
+    --ca-700: #d1d1d6;
+    --ca-800: #e5e5ea;
+    --ca-900: #ffffff;
+    --vi-50: color-mix(in srgb, #3fd6dc 14%, #1c1c1e);
+    --vi-100: color-mix(in srgb, #3fd6dc 22%, #1c1c1e);
+    --vi-200: color-mix(in srgb, #3fd6dc 34%, #1c1c1e);
+    --vi-300: #7fe3e7;
+    --vi-400: #5fdde2;
+    --vi-500: #3fd6dc;
+    --vi-600: #46d6dc;
+    --vi-700: #6fe0e4;
+    --vi-800: #97e9ec;
+    --vi-900: #c1f2f4;
+    --pe-50: color-mix(in srgb, #5ab3d4 14%, #1c1c1e);
+    --pe-100: color-mix(in srgb, #5ab3d4 22%, #1c1c1e);
+    --pe-200: color-mix(in srgb, #5ab3d4 34%, #1c1c1e);
+    --pe-300: #7cc6e0;
+    --pe-400: #5ab3d4;
+    --pe-500: #5ab3d4;
+    --pe-600: #7cc6e0;
+    --pe-700: #a3d8ea;
+    --pe-800: #134a5e;
+    --pe-900: #0f3f52;
+    --pe-950: #0a2c3a;
+    --ou-50: color-mix(in srgb, #e2b85e 14%, #1c1c1e);
+    --ou-100: color-mix(in srgb, #e2b85e 22%, #1c1c1e);
+    --ou-400: #d4ab55;
+    --ou-500: #e2b85e;
+    --ou-600: #e9c77e;
+    --ro-50: color-mix(in srgb, #ff453a 14%, #1c1c1e);
+    --ro-100: color-mix(in srgb, #ff453a 22%, #1c1c1e);
+    --ro-200: color-mix(in srgb, #ff453a 34%, #1c1c1e);
+    --ro-300: #ff8a84;
+    --ro-400: #ff6961;
+    --ro-500: #ff453a;
+    --ro-600: #ff6961;
+    --ro-700: #ff8a84;
+    --ro-800: #ffb0ab;
+    --ro-900: #ffd0cd;
+    --am-50: color-mix(in srgb, #ff9f0a 14%, #1c1c1e);
+    --am-100: color-mix(in srgb, #ff9f0a 22%, #1c1c1e);
+    --am-200: color-mix(in srgb, #ff9f0a 34%, #1c1c1e);
+    --am-300: #ffc266;
+    --am-400: #ffb340;
+    --am-500: #ff9f0a;
+    --am-600: #ffb340;
+    --am-700: #ffc266;
+    --am-800: #ffd08a;
+    --am-900: #ffe0b0;
+    --em-50: color-mix(in srgb, #30d158 14%, #1c1c1e);
+    --em-100: color-mix(in srgb, #30d158 22%, #1c1c1e);
+    --em-200: color-mix(in srgb, #30d158 34%, #1c1c1e);
+    --em-300: #6fe08a;
+    --em-400: #4cd964;
+    --em-500: #30d158;
+    --em-600: #4cd964;
+    --em-700: #6fe08a;
+    --em-800: #9bebad;
+    --em-900: #c4f3cf;
+    --fundo: #000000;
+    --superficie: #1c1c1e;
+    --superficie-2: #2c2c2e;
+    --preenche: rgb(120 120 128 / 0.26);
+    --separador: rgb(84 84 88 / 0.55);
+    --botao: #0a9ea8;
+    --botao-forte: #0fb5be;
+    --vidro: rgb(0 0 0 / 0.68);
+    --vidro-cartao: rgb(28 28 30 / 0.72);
+    --sombra-1: none;
+    --sombra-2: 0 18px 40px -16px rgb(0 0 0 / 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ca-50: #111113;
+  --ca-100: #2c2c2e;
+  --ca-200: #3a3a3c;
+  --ca-300: #48484a;
+  --ca-400: #8e8e93;
+  --ca-500: #a1a1a6;
+  --ca-600: #c7c7cc;
+  --ca-700: #d1d1d6;
+  --ca-800: #e5e5ea;
+  --ca-900: #ffffff;
+  --vi-50: color-mix(in srgb, #3fd6dc 14%, #1c1c1e);
+  --vi-100: color-mix(in srgb, #3fd6dc 22%, #1c1c1e);
+  --vi-200: color-mix(in srgb, #3fd6dc 34%, #1c1c1e);
+  --vi-300: #7fe3e7;
+  --vi-400: #5fdde2;
+  --vi-500: #3fd6dc;
+  --vi-600: #46d6dc;
+  --vi-700: #6fe0e4;
+  --vi-800: #97e9ec;
+  --vi-900: #c1f2f4;
+  --pe-50: color-mix(in srgb, #5ab3d4 14%, #1c1c1e);
+  --pe-100: color-mix(in srgb, #5ab3d4 22%, #1c1c1e);
+  --pe-200: color-mix(in srgb, #5ab3d4 34%, #1c1c1e);
+  --pe-300: #7cc6e0;
+  --pe-400: #5ab3d4;
+  --pe-500: #5ab3d4;
+  --pe-600: #7cc6e0;
+  --pe-700: #a3d8ea;
+  --pe-800: #134a5e;
+  --pe-900: #0f3f52;
+  --pe-950: #0a2c3a;
+  --ou-50: color-mix(in srgb, #e2b85e 14%, #1c1c1e);
+  --ou-100: color-mix(in srgb, #e2b85e 22%, #1c1c1e);
+  --ou-400: #d4ab55;
+  --ou-500: #e2b85e;
+  --ou-600: #e9c77e;
+  --ro-50: color-mix(in srgb, #ff453a 14%, #1c1c1e);
+  --ro-100: color-mix(in srgb, #ff453a 22%, #1c1c1e);
+  --ro-200: color-mix(in srgb, #ff453a 34%, #1c1c1e);
+  --ro-300: #ff8a84;
+  --ro-400: #ff6961;
+  --ro-500: #ff453a;
+  --ro-600: #ff6961;
+  --ro-700: #ff8a84;
+  --ro-800: #ffb0ab;
+  --ro-900: #ffd0cd;
+  --am-50: color-mix(in srgb, #ff9f0a 14%, #1c1c1e);
+  --am-100: color-mix(in srgb, #ff9f0a 22%, #1c1c1e);
+  --am-200: color-mix(in srgb, #ff9f0a 34%, #1c1c1e);
+  --am-300: #ffc266;
+  --am-400: #ffb340;
+  --am-500: #ff9f0a;
+  --am-600: #ffb340;
+  --am-700: #ffc266;
+  --am-800: #ffd08a;
+  --am-900: #ffe0b0;
+  --em-50: color-mix(in srgb, #30d158 14%, #1c1c1e);
+  --em-100: color-mix(in srgb, #30d158 22%, #1c1c1e);
+  --em-200: color-mix(in srgb, #30d158 34%, #1c1c1e);
+  --em-300: #6fe08a;
+  --em-400: #4cd964;
+  --em-500: #30d158;
+  --em-600: #4cd964;
+  --em-700: #6fe08a;
+  --em-800: #9bebad;
+  --em-900: #c4f3cf;
+  --fundo: #000000;
+  --superficie: #1c1c1e;
+  --superficie-2: #2c2c2e;
+  --preenche: rgb(120 120 128 / 0.26);
+  --separador: rgb(84 84 88 / 0.55);
+  --botao: #0a9ea8;
+  --botao-forte: #0fb5be;
+  --vidro: rgb(0 0 0 / 0.68);
+  --vidro-cartao: rgb(28 28 30 / 0.72);
+  --sombra-1: none;
+  --sombra-2: 0 18px 40px -16px rgb(0 0 0 / 0.7);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* Roxo do sistema (iOS): e a cor da IA. Fora da tabela gerada por ser uma so. */
+@theme {
+  --color-roxo: var(--roxo);
+}
+:root { --roxo: #5856d6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --roxo: #9d9bff; } }
+:root[data-theme="dark"] { --roxo: #9d9bff; }
+
+body {
+  background-color: var(--fundo);
+  color: var(--color-carvao-900);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Tira as setinhas dos inputs numericos — a equipe digita, nao clica. */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Foco visivel de verdade: a equipe de campo usa teclado no celular. */
+:focus-visible {
+  outline: 2px solid var(--color-vitta-500);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Troca de tela e de tema desliza em vez de piscar (onde o navegador sabe). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+}
+
+/* ─────────────────────────── utilitarios ─────────────────────────── */
+
+@utility cartao {
+  @apply rounded-[22px] bg-superficie shadow-suave;
+}
+
+@utility cartao-interativo {
+  @apply rounded-[22px] bg-superficie shadow-suave transition duration-300 ease-mola hover:-translate-y-0.5 hover:shadow-elevado active:scale-[0.99];
+}
+
+@utility etiqueta {
+  @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide ring-1 ring-inset;
+}
+
+@utility campo {
+  @apply w-full rounded-xl border-0 bg-preenche px-3.5 py-2.5 text-[15px] text-carvao-900 outline-none transition placeholder:text-carvao-400 focus:ring-2 focus:ring-vitta-500/60;
+}
+
+@utility botao-primario {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-botao px-4 py-2.5 text-sm font-semibold text-white transition duration-200 ease-mola hover:bg-botao-forte active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility botao-secundario {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-preenche px-4 py-2.5 text-sm font-semibold text-carvao-800 transition duration-200 ease-mola hover:bg-carvao-200 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility botao-fantasma {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium text-carvao-500 transition hover:bg-preenche hover:text-carvao-800;
+}
+
+@utility trilho-status {
+  @apply absolute left-0 top-0 h-full w-1 rounded-l-[22px];
+}
+
+/* Vidro: so nas 3 superficies fixas (barra de cima, capsula, Spotlight).
+   Vidro em cada cartao pesa no celular. */
+@utility vidro {
+  background: var(--vidro);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+/* ─────────────────────────── scrollbar ─────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-carvao-200);
+  border-radius: 999px;
+  border: 3px solid var(--fundo);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-carvao-300);
+}
+
+::selection {
+  background: var(--color-vitta-500);
+  color: white;
+}
+
+/* Logo da marca: a colorida na superficie clara, a branca no escuro. */
+.logo-escuro { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo-claro { display: none; }
+  :root:not([data-theme="light"]) .logo-escuro { display: block; }
+}
+:root[data-theme="dark"] .logo-claro { display: none; }
+:root[data-theme="dark"] .logo-escuro { display: block; }
+
+/* Pagina /baixar (10/12): o icone flutua de leve e a seta mostra onde fica o
+   Compartilhar do Safari. Quem pediu menos movimento no aparelho ve parado. */
+@keyframes vc-flutuar { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+@keyframes vc-quicar { 0%, 100% { transform: translate(-50%, 0) } 50% { transform: translate(-50%, 9px) } }
+@keyframes vc-surgir { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) {
+  .vc-anima { animation: none !important; }
+}
+
+/* Celular com o Chrome em "Site para computador" (AJUSTE_CELULAR no
+   layout.tsx): a pagina inteira esta ampliada e o Chrome amplia junto as
+   alturas de tela (dvh), entao elas sao divididas pela mesma ampliacao.
+   Fora das camadas do Tailwind de proposito: tem de vencer os utilitarios. */
+[data-zoom-celular] .min-h-dvh { min-height: calc(100dvh / var(--zoom-celular, 1)); }
+[data-zoom-celular] .h-dvh { height: calc(100dvh / var(--zoom-celular, 1)); }
+[data-zoom-celular] .max-h-\[82dvh\] { max-height: calc(82dvh / var(--zoom-celular, 1)); }
+/* No modo ampliado as larguras do Tailwind (sm 640, md 768) ainda olham os
+   980 px do "computador": grade de duas colunas viraria dois cartoes
+   espremidos num celular. Volta pra uma coluna, como no celular normal. */
+[data-zoom-celular] .sm\:grid-cols-2,
+[data-zoom-celular] .md\:grid-cols-2 { grid-template-columns: minmax(0, 1fr); }
+
+/* ─────────────────────────── chat ─────────────────────────── */
+
+/* Nota interna: amarela como um post-it, nos dois temas (so a equipe ve). */
+.vc-nota { background: #fff3bf; color: #5a4a00; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vc-nota { background: #3d3300; color: #ffe58a; } }
+:root[data-theme="dark"] .vc-nota { background: #3d3300; color: #ffe58a; }
+
+/* Fundo da conversa: um papel de parede discreto, como o do WhatsApp. */
+.vc-fundo-chat {
+  background-color: var(--fundo);
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-carvao-400) 18%, transparent) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* A caixa de escrever cresce com o texto ate 6 linhas. */
+.vc-caixa { field-sizing: content; max-height: 9.5rem; }

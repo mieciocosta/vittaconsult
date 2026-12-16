@@ -1,0 +1,224 @@
+// VittaConsult — o CRM de WhatsApp do setor de Consultas e Terapias da
+// Vittalis Saude (Sao Luis-MA). Os leads chegam pelo WhatsApp oficial da
+// Meta e a equipe conversa aqui, no jeito do WhatsApp.
+//
+// Toda coluna nova precisa do ALTER TABLE ... IF NOT EXISTS correspondente
+// em src/lib/migrar.ts (a migracao roda no boot, sem CLI).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Papel {
+  MASTER // direcao: enxerga e configura tudo
+  GESTAO // gestao da clinica: todas as conversas e os numeros da casa
+  SUPERVISAO // supervisora do PROPRIO setor (e tambem atende)
+  ATENDENTE // fila de leads + a propria carteira
+}
+
+enum Setor {
+  CONSULTAS
+  TERAPIAS
+}
+
+enum StatusConversa {
+  ABERTA
+  RESOLVIDA // cliente escreveu de novo = reabre sozinha
+}
+
+enum Direcao {
+  ENTRADA // o cliente escreveu
+  SAIDA // a clinica escreveu (pelo CRM ou pelo app do celular)
+}
+
+enum TipoMensagem {
+  TEXTO
+  IMAGEM
+  AUDIO
+  VIDEO
+  DOCUMENTO
+  FIGURINHA
+  LOCALIZACAO
+  CONTATO
+  MODELO // modelo aprovado pela Meta (fora da janela de 24h)
+  BOTAO // o cliente tocou num botao
+  NOTA // nota interna: NUNCA vai pro cliente
+  SISTEMA // "Fulana assumiu", "transferida para..."
+  NAO_SUPORTADA // formato que a API oficial nao entrega
+}
+
+enum StatusMensagem {
+  RECEBIDA // entrada
+  PENDENTE // saida ainda no caminho pra Meta
+  ENVIADA
+  ENTREGUE
+  LIDA
+  FALHOU
+}
+
+model Usuario {
+  id             String    @id @default(cuid())
+  nome           String
+  email          String    @unique
+  senhaHash      String
+  papel          Papel     @default(ATENDENTE)
+  setores        Setor[]   @default([])
+  cor            String    @default("#0a9ea8")
+  ativo          Boolean   @default(true)
+  /// vazio = ainda com a senha provisoria: cria a propria antes de ver qualquer dado
+  senhaTrocadaEm DateTime?
+  criadoEm       DateTime  @default(now())
+
+  conversas Conversa[] @relation("responsavel")
+
+  @@map("usuarios")
+}
+
+model Contato {
+  id          String    @id @default(cuid())
+  /// como a Meta identifica o cliente: so digitos, com DDI (5598...)
+  waId        String    @unique
+  /// numeracao do cliente na tela: VC-0001
+  codigo      Int       @unique @default(autoincrement())
+  /// nome do perfil do WhatsApp, ou o corrigido pela equipe (nomeManual)
+  nome        String?
+  nomeManual  Boolean   @default(false)
+  email       String?
+  observacoes String?
+  /// pediu pra nao receber mais: modelo (mensagem que a clinica inicia) nao sai
+  optOut      Boolean   @default(false)
+  optOutEm    DateTime?
+
+  /// anuncio "clique pro WhatsApp" que trouxe o cliente: o PRIMEIRO, nunca sobrescrito
+  anuncioId     String?
+  anuncioTitulo String?
+  anuncioTexto  String?
+  anuncioUrl    String?
+  ctwaClid      String?
+  anuncioEm     DateTime?
+
+  criadoEm  DateTime   @default(now())
+  conversas Conversa[]
+
+  @@map("contatos")
+}
+
+model Conversa {
+  id        String  @id @default(cuid())
+  /// uma conversa por cliente: resolveu e ele voltou, a mesma reabre
+  contatoId String  @unique
+  contato   Contato @relation(fields: [contatoId], references: [id], onDelete: Cascade)
+
+  setor         Setor?
+  /// a equipe escolheu o setor (o que o cliente escreve nao muda mais)
+  setorManual   Boolean  @default(false)
+  responsavelId String?
+  responsavel   Usuario? @relation("responsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
+  assumidaEm    DateTime?
+
+  status             StatusConversa @default(ABERTA)
+  naoLidas           Int            @default(0)
+  ultimaMensagemEm   DateTime       @default(now())
+  ultimaPrevia       String?
+  ultimaDirecao      Direcao?
+  /// ultima mensagem do CLIENTE: e dela que nasce a janela de 24h da Meta
+  ultimaDoClienteEm  DateTime?
+  /// a clinica respondeu pela primeira vez (tempo de resposta do lead)
+  primeiraRespostaEm DateTime?
+  etiquetas          String[]       @default([])
+  criadaEm           DateTime       @default(now())
+
+  mensagens Mensagem[]
+
+  @@index([responsavelId])
+  @@index([ultimaMensagemEm])
+  @@map("conversas")
+}
+
+model Mensagem {
+  id         String         @id @default(cuid())
+  conversaId String
+  conversa   Conversa       @relation(fields: [conversaId], references: [id], onDelete: Cascade)
+  direcao    Direcao
+  tipo       TipoMensagem
+  /// corpo do texto ou a legenda da midia
+  texto      String?
+  midiaId    String?
+  midia      Midia?         @relation(fields: [midiaId], references: [id], onDelete: SetNull)
+  arquivoNome String?
+  /// id da Meta (wamid.): nunca grava a mesma mensagem duas vezes
+  waId       String?        @unique
+  status     StatusMensagem
+  erro       String?
+  autorId    String?
+  autorNome  String?
+  /// waId da mensagem que esta respondendo (citacao)
+  respostaA  String?
+  reacaoCliente String?
+  reacaoEquipe  String?
+  /// localizacao, contato compartilhado, modelo, botoes...
+  dados      Json?
+  editada    Boolean        @default(false)
+  apagada    Boolean        @default(false)
+  criadaEm   DateTime       @default(now())
+
+  @@index([conversaId, criadaEm])
+  @@map("mensagens")
+}
+
+/// Os bytes da midia moram AQUI, nunca na mensagem: lista de conversa e
+/// tempo real nao carregam arquivo (licao cara do VittaHub, 23/11).
+model Midia {
+  id       String   @id @default(cuid())
+  mime     String
+  nome     String?
+  tamanho  Int
+  dados    Bytes
+  /// versao que o iPhone toca (o audio do WhatsApp vem em ogg)
+  derivadaDe String?
+  criadaEm DateTime @default(now())
+
+  mensagens Mensagem[]
+
+  @@index([derivadaDe])
+  @@map("midias")
+}
+
+model RespostaRapida {
+  id          String   @id @default(cuid())
+  /// o que se digita depois da barra: /pix, /endereco
+  atalho      String   @unique
+  titulo      String
+  texto       String
+  setor       Setor?
+  criadaPorId String?
+  criadaEm    DateTime @default(now())
+
+  @@map("respostas_rapidas")
+}
+
+model Auditoria {
+  id        String   @id @default(cuid())
+  usuarioId String?
+  acao      String
+  alvo      String?
+  detalhes  Json?
+  criadoEm  DateTime @default(now())
+
+  @@index([criadoEm])
+  @@map("auditoria")
+}
+
+model Configuracao {
+  chave        String   @id
+  valor        Json
+  atualizadaEm DateTime @default(now()) @updatedAt
+
+  @@map("configuracoes")
+}

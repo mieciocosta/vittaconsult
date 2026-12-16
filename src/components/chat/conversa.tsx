@@ -1,0 +1,454 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+
+const lerMinuto = () => Math.floor(Date.now() / 60000) * 60000;
+function assinarMinuto(cb: () => void) {
+  const t = setInterval(cb, 60000);
+  return () => clearInterval(t);
+}
+import { Icone } from "../icones";
+import { Avatar } from "../ui";
+import { avisar } from "../ilha";
+import Balao from "./balao";
+import Gravador from "./gravador";
+import { rotuloDia } from "@/lib/datas";
+import { pedir, ROTULO_SETOR, type Conversa, type Eu, type Mensagem } from "./tipos";
+
+type Modelo = { nome: string; idioma: string; categoria: string; corpo: string; variaveis: number; cabecalho: string | null; rodape: string | null };
+type Colega = { id: string; nome: string; cor: string; papel: string; setores: string[] };
+type Resposta = { id: string; atalho: string; titulo: string; texto: string };
+
+/**
+ * A conversa aberta: cabecalho, baloes e a caixa de escrever. Igual ao
+ * WhatsApp: Enter envia, Shift+Enter quebra linha, clipe anexa, microfone
+ * grava. Nada sai sozinho: toda mensagem sai porque alguem tocou em enviar.
+ */
+export default function ConversaAberta({
+  conversa,
+  mensagens,
+  eu,
+  onVoltar,
+  onEnviou,
+  onAtualizar,
+  onMensagem,
+}: {
+  conversa: Conversa;
+  mensagens: Mensagem[];
+  eu: Eu;
+  onVoltar: () => void;
+  onEnviou: (m: Mensagem) => void;
+  onAtualizar: (c: Conversa) => void;
+  onMensagem: (m: Mensagem) => void;
+}) {
+  const [texto, setTexto] = useState("");
+  const [nota, setNota] = useState(false);
+  const [gravando, setGravando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [respondendo, setRespondendo] = useState<Mensagem | null>(null);
+  const [folha, setFolha] = useState<"transferir" | "modelo" | "renomear" | null>(null);
+  const [midiaAberta, setMidiaAberta] = useState<Mensagem | null>(null);
+  const [respostas, setRespostas] = useState<Resposta[]>([]);
+  // respostas prontas: digitou "/" no comeco, aparece a lista pra escolher
+  useEffect(() => {
+    pedir<{ respostas: Resposta[] }>("/api/respostas").then((r) => setRespostas(r.respostas)).catch(() => {});
+  }, []);
+  const sugestoes = useMemo(() => {
+    if (!texto.startsWith("/") || texto.includes("\n")) return [];
+    const q = texto.slice(1).toLowerCase();
+    return respostas.filter((r) => r.atalho.startsWith(q) || r.titulo.toLowerCase().includes(q)).slice(0, 6);
+  }, [texto, respostas]);
+  const fim = useRef<HTMLDivElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
+  const caixa = useRef<HTMLTextAreaElement>(null);
+  const arquivo = useRef<HTMLInputElement>(null);
+
+  // o relogio anda a cada minuto pra janela de 24h fechar na tela sem recarregar
+  const agora = useSyncExternalStore(assinarMinuto, lerMinuto, lerMinuto);
+  const janelaAberta = !!conversa.janelaAte && new Date(conversa.janelaAte).getTime() > agora;
+  const restaJanela = conversa.janelaAte ? Math.max(0, Math.round((new Date(conversa.janelaAte).getTime() - agora) / 60000)) : 0;
+
+  // rola pro fim quando chega mensagem (se a pessoa ja estava perto do fim)
+  const ultimoId = mensagens[mensagens.length - 1]?.id;
+  useEffect(() => {
+    const el = lista.current;
+    if (!el) return;
+    const perto = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+    if (perto || mensagens.length <= 60) fim.current?.scrollIntoView({ block: "end" });
+  }, [ultimoId, mensagens.length]);
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: "end" });
+  }, [conversa.id]);
+
+  const porId = useMemo(() => new Map(mensagens.filter((m) => m.waId).map((m) => [m.waId!, m])), [mensagens]);
+
+  const enviarTexto = useCallback(async () => {
+    const t = texto.trim();
+    if (!t || enviando) return;
+    setEnviando(true);
+    try {
+      const { mensagem } = await pedir<{ mensagem: Mensagem }>(`/api/conversas/${conversa.id}/mensagens`, {
+        method: "POST",
+        body: JSON.stringify(nota ? { tipo: "NOTA", texto: t } : { tipo: "TEXTO", texto: t, respostaA: respondendo?.waId ?? null }),
+      });
+      setTexto("");
+      setRespondendo(null);
+      onEnviou(mensagem);
+      caixa.current?.focus();
+    } catch (e) {
+      avisar((e as Error).message, { erro: true });
+    } finally {
+      setEnviando(false);
+    }
+  }, [texto, enviando, nota, conversa.id, respondendo, onEnviou]);
+
+  async function enviarArquivo(f: File | Blob, tipo: "IMAGEM" | "AUDIO" | "VIDEO" | "DOCUMENTO", nome: string, legenda?: string) {
+    const fd = new FormData();
+    fd.set("arquivo", f, nome);
+    fd.set("tipo", tipo);
+    if (legenda) fd.set("legenda", legenda);
+    if (respondendo?.waId) fd.set("respostaA", respondendo.waId);
+    const { mensagem } = await pedir<{ mensagem: Mensagem }>(`/api/conversas/${conversa.id}/mensagens`, { method: "POST", body: fd });
+    setRespondendo(null);
+    onEnviou(mensagem);
+  }
+
+  async function aoEscolherArquivo(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    const tipo = f.type.startsWith("image/") ? "IMAGEM" : f.type.startsWith("video/") ? "VIDEO" : f.type.startsWith("audio/") ? "AUDIO" : "DOCUMENTO";
+    const lim = tipo === "DOCUMENTO" ? 100 : tipo === "IMAGEM" ? 25 : 16;
+    if (f.size > lim * 1048576) return avisar(`Arquivo grande demais: o WhatsApp aceita até ${lim} MB.`, { erro: true });
+    setEnviando(true);
+    try {
+      await enviarArquivo(f, tipo, f.name, texto.trim() || undefined);
+      setTexto("");
+    } catch (err) {
+      avisar((err as Error).message, { erro: true });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function acao(corpo: Record<string, unknown>, feito: string) {
+    try {
+      const { conversa: c } = await pedir<{ conversa: Conversa }>(`/api/conversas/${conversa.id}`, { method: "PATCH", body: JSON.stringify(corpo) });
+      if (c) onAtualizar({ ...c, telefone: conversa.telefone });
+      avisar(feito);
+      setFolha(null);
+    } catch (e) {
+      avisar((e as Error).message, { erro: true });
+    }
+  }
+
+  async function reenviar(m: Mensagem) {
+    try {
+      const { mensagem } = await pedir<{ mensagem: Mensagem }>(`/api/mensagens/${m.id}`, { method: "POST", body: JSON.stringify({ acao: "reenviar" }) });
+      onMensagem(mensagem);
+      if (mensagem.status !== "FALHOU") avisar("Reenviada");
+    } catch (e) {
+      avisar((e as Error).message, { erro: true });
+    }
+  }
+  async function reagir(m: Mensagem, emoji: string) {
+    try {
+      await pedir(`/api/mensagens/${m.id}`, { method: "POST", body: JSON.stringify({ acao: "reagir", emoji }) });
+    } catch (e) {
+      avisar((e as Error).message, { erro: true });
+    }
+  }
+
+  const podeGerir = eu.papel === "MASTER" || eu.papel === "GESTAO" || conversa.minha || (eu.papel === "SUPERVISAO" && (!conversa.setor || eu.setores.includes(conversa.setor)));
+
+  // grupos por dia, com a pilula de data
+  const grupos = useMemo(() => {
+    const out: { dia: string; itens: Mensagem[] }[] = [];
+    for (const m of mensagens) {
+      const dia = rotuloDia(m.criadaEm);
+      const u = out[out.length - 1];
+      if (u && u.dia === dia) u.itens.push(m);
+      else out.push({ dia, itens: [m] });
+    }
+    return out;
+  }, [mensagens]);
+
+  return (
+    <section className="flex h-full min-h-0 flex-1 flex-col">
+      {/* cabecalho */}
+      <header className="vidro sticky top-0 z-10 flex items-center gap-2 border-b border-separador px-2 py-2 lg:px-4">
+        <button type="button" onClick={onVoltar} aria-label="Voltar pra lista" className="flex h-10 w-10 items-center justify-center rounded-full text-carvao-600 transition active:scale-90 lg:hidden">
+          <Icone nome="voltar" className="h-6 w-6" />
+        </button>
+        <Avatar nome={conversa.nome} cor={conversa.responsavel?.cor ?? "#6e6e73"} tamanho={40} />
+        <button type="button" onClick={() => setFolha("renomear")} className="min-w-0 flex-1 text-left">
+          <p className="truncate text-[16px] font-semibold text-carvao-900">{conversa.nome}</p>
+          <p className="truncate text-[12px] text-carvao-500">
+            {conversa.codigo} · {conversa.telefone}
+            {conversa.setor ? ` · ${ROTULO_SETOR[conversa.setor]}` : ""}
+            {conversa.responsavel ? ` · ${conversa.minha ? "sua carteira" : conversa.responsavel.nome}` : " · sem dona"}
+          </p>
+        </button>
+        {!conversa.responsavel ? (
+          <button type="button" onClick={() => acao({ acao: "assumir" }, "Agora é da sua carteira")} className="botao-primario h-9 px-3.5 text-[13px]">
+            Assumir
+          </button>
+        ) : null}
+        {podeGerir ? (
+          <>
+            <button type="button" onClick={() => setFolha("transferir")} aria-label="Transferir" title="Transferir" className="flex h-10 w-10 items-center justify-center rounded-full text-carvao-600 transition hover:bg-preenche active:scale-90">
+              <Icone nome="transferir" className="h-5 w-5" />
+            </button>
+            <button type="button" onClick={() => acao({ acao: "resolver", resolvida: conversa.status !== "RESOLVIDA" }, conversa.status === "RESOLVIDA" ? "Reaberta" : "Marcada como resolvida")} aria-label={conversa.status === "RESOLVIDA" ? "Reabrir" : "Resolver"} title={conversa.status === "RESOLVIDA" ? "Reabrir" : "Marcar como resolvida"} className={`flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-preenche active:scale-90 ${conversa.status === "RESOLVIDA" ? "text-emerald-600" : "text-carvao-600"}`}>
+              <Icone nome="check" className="h-5 w-5" />
+            </button>
+          </>
+        ) : null}
+      </header>
+
+      {/* faixa de contexto */}
+      {conversa.anuncio ? (
+        <div className="mx-3 mt-2 rounded-2xl bg-vitta-50 px-3.5 py-2.5 text-[13px] text-vitta-900 ring-1 ring-inset ring-vitta-200">
+          <p className="font-semibold">📣 Veio por um anúncio{conversa.anuncio.titulo ? `: ${conversa.anuncio.titulo}` : ""}</p>
+          {conversa.anuncio.texto ? <p className="mt-0.5 line-clamp-2 opacity-80">{conversa.anuncio.texto}</p> : null}
+          <p className="mt-1 text-[12px] opacity-80">✅ Ele já sabe o que quer. Não pergunte o que ele procura.</p>
+        </div>
+      ) : null}
+
+      {/* mensagens */}
+      <div ref={lista} className="vc-fundo-chat min-h-0 flex-1 overflow-y-auto px-3 py-3 lg:px-6">
+        {grupos.map((g) => (
+          <div key={g.dia + g.itens[0].id}>
+            <div className="sticky top-1 z-[1] my-3 flex justify-center">
+              <span className="vidro rounded-full px-3 py-1 text-[12px] font-semibold text-carvao-500 shadow-suave">{g.dia}</span>
+            </div>
+            {g.itens.map((m, i) => (
+              <Balao key={m.id} m={m} anterior={i ? g.itens[i - 1] : null} citada={m.respostaA ? (porId.get(m.respostaA) ?? null) : null} onReenviar={reenviar} onReagir={reagir} onResponder={setRespondendo} onAbrirMidia={setMidiaAberta} />
+            ))}
+          </div>
+        ))}
+        {!mensagens.length ? <p className="py-10 text-center text-sm text-carvao-400">Ainda não há mensagens aqui.</p> : null}
+        <div ref={fim} className="h-2" />
+      </div>
+
+      {/* caixa de escrever */}
+      <footer className="vidro border-t border-separador px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))] pt-2 lg:px-4">
+        {conversa.optOut ? (
+          <p className="mb-2 rounded-xl bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700">🚫 O cliente pediu pra não receber mensagens da clínica. Só responda se ele escrever de novo.</p>
+        ) : !janelaAberta && !nota ? (
+          <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-[13px] text-amber-800">
+            <span className="flex-1">⏳ Passaram 24h desde a última mensagem do cliente. Pela regra da Meta, agora só sai um <b>modelo aprovado</b>.</span>
+            <button type="button" onClick={() => setFolha("modelo")} className="rounded-full bg-amber-500 px-3 py-1 font-semibold text-white">Escolher modelo</button>
+          </div>
+        ) : janelaAberta && restaJanela < 180 && !nota ? (
+          <p className="mb-2 px-1 text-[12px] text-amber-700">⏳ A janela de 24h fecha em {restaJanela >= 60 ? `${Math.floor(restaJanela / 60)} h ${restaJanela % 60} min` : `${restaJanela} min`}. Depois, só modelo aprovado.</p>
+        ) : null}
+        {respondendo ? (
+          <div className="mb-2 flex items-center gap-2 rounded-xl border-l-4 border-vitta-500 bg-preenche px-3 py-1.5 text-[13px]">
+            <span className="min-w-0 flex-1 truncate text-carvao-700">↩ {respondendo.texto || respondendo.arquivoNome || "Mídia"}</span>
+            <button type="button" onClick={() => setRespondendo(null)} aria-label="Cancelar resposta" className="text-carvao-500"><Icone nome="fechar" className="h-4 w-4" /></button>
+          </div>
+        ) : null}
+        {sugestoes.length ? (
+          <div className="mb-2 overflow-hidden rounded-2xl bg-superficie shadow-elevado">
+            {sugestoes.map((r) => (
+              <button key={r.id} type="button" onClick={() => { setTexto(r.texto); caixa.current?.focus(); }} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition hover:bg-preenche">
+                <code className="rounded-full bg-vitta-50 px-2 py-0.5 text-[12px] font-semibold text-vitta-700">/{r.atalho}</code>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-semibold text-carvao-900">{r.titulo}</span>
+                  <span className="block truncate text-[12px] text-carvao-500">{r.texto}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {gravando ? (
+          <Gravador
+            onCancelar={() => setGravando(false)}
+            onEnviar={async (blob) => {
+              try {
+                await enviarArquivo(blob, "AUDIO", `audio.${blob.type.includes("mp4") ? "m4a" : "webm"}`);
+                setGravando(false);
+              } catch (e) {
+                avisar((e as Error).message, { erro: true });
+                throw e;
+              }
+            }}
+          />
+        ) : (
+          <div className="flex items-end gap-1.5">
+            <button type="button" onClick={() => setNota((v) => !v)} aria-pressed={nota} title={nota ? "Voltar a escrever pro cliente" : "Nota interna (só a equipe vê)"} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${nota ? "bg-amber-400 text-amber-950" : "text-carvao-500 hover:bg-preenche"}`}>
+              <Icone nome="nota" className="h-[22px] w-[22px]" />
+            </button>
+            <input ref={arquivo} type="file" hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" onChange={aoEscolherArquivo} />
+            <button type="button" onClick={() => arquivo.current?.click()} disabled={nota || conversa.optOut || !janelaAberta} aria-label="Anexar arquivo" title="Foto, vídeo, PDF" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-carvao-500 transition hover:bg-preenche active:scale-90 disabled:opacity-30">
+              <Icone nome="clipe" className="h-[22px] w-[22px]" />
+            </button>
+            <div className={`flex min-w-0 flex-1 items-end rounded-[22px] px-4 py-2 ring-1 ring-inset transition ${nota ? "vc-nota ring-amber-400/40" : "bg-superficie ring-separador focus-within:ring-vitta-500/60"}`}>
+              <textarea
+                ref={caixa}
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    enviarTexto();
+                  }
+                }}
+                rows={1}
+                placeholder={nota ? "Nota interna: só a equipe vê" : conversa.optOut ? "Cliente pediu pra não receber" : !janelaAberta ? "Fora da janela de 24h: escolha um modelo" : "Mensagem"}
+                disabled={!nota && (conversa.optOut || !janelaAberta)}
+                className="vc-caixa w-full resize-none bg-transparent text-[16px] leading-6 text-inherit outline-none placeholder:text-carvao-400 disabled:opacity-50"
+              />
+            </div>
+            {texto.trim() ? (
+              <button type="button" onClick={enviarTexto} disabled={enviando} aria-label="Enviar" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-botao text-white transition active:scale-90 disabled:opacity-50">
+                {enviando ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icone nome="enviar" className="h-5 w-5" />}
+              </button>
+            ) : (
+              <button type="button" onClick={() => setGravando(true)} disabled={nota || conversa.optOut || !janelaAberta || enviando} aria-label="Gravar áudio" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-botao text-white transition active:scale-90 disabled:opacity-30">
+                <Icone nome="microfone" className="h-5 w-5" />
+              </button>
+            )}
+          </div>
+        )}
+      </footer>
+
+      {folha === "transferir" ? <FolhaTransferir eu={eu} conversa={conversa} onFechar={() => setFolha(null)} onEscolher={(id, recado) => acao({ acao: "transferir", paraId: id, recado }, id ? "Transferida" : "Devolvida pra fila de leads")} onSetor={(setor) => acao({ acao: "setor", setor }, setor ? `Setor: ${ROTULO_SETOR[setor]}` : "Setor limpo")} /> : null}
+      {folha === "modelo" ? <FolhaModelo conversa={conversa} onFechar={() => setFolha(null)} onEnviado={(m) => { onEnviou(m); setFolha(null); }} /> : null}
+      {folha === "renomear" ? <FolhaRenomear conversa={conversa} onFechar={() => setFolha(null)} onSalvar={(nome) => acao({ acao: "renomear", nome }, "Nome atualizado")} /> : null}
+      {midiaAberta?.midiaId ? (
+        <button type="button" onClick={() => setMidiaAberta(null)} className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-4" aria-label="Fechar">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/api/midia/${midiaAberta.midiaId}`} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
+        </button>
+      ) : null}
+    </section>
+  );
+}
+
+function Folha({ titulo, onFechar, children }: { titulo: string; onFechar: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const ao = (e: KeyboardEvent) => e.key === "Escape" && onFechar();
+    window.addEventListener("keydown", ao);
+    return () => window.removeEventListener("keydown", ao);
+  }, [onFechar]);
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center lg:items-center" role="dialog" aria-modal="true" aria-label={titulo}>
+      <button type="button" aria-label="Fechar" onClick={onFechar} className="absolute inset-0 bg-black/30" />
+      <div className="relative max-h-[86dvh] w-full overflow-y-auto rounded-t-[28px] bg-fundo p-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))] shadow-elevado lg:max-w-md lg:rounded-[28px]">
+        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-carvao-300 lg:hidden" />
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-[20px] font-bold tracking-[-0.02em] text-carvao-900">{titulo}</h2>
+          <button type="button" onClick={onFechar} aria-label="Fechar" className="flex h-9 w-9 items-center justify-center rounded-full bg-preenche text-carvao-600"><Icone nome="fechar" className="h-4 w-4" /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function FolhaTransferir({ eu, conversa, onFechar, onEscolher, onSetor }: { eu: Eu; conversa: Conversa; onFechar: () => void; onEscolher: (id: string | null, recado: string) => void; onSetor: (setor: "CONSULTAS" | "TERAPIAS" | null) => void }) {
+  const [equipe, setEquipe] = useState<Colega[]>([]);
+  const [recado, setRecado] = useState("");
+  useEffect(() => {
+    pedir<{ equipe: Colega[] }>("/api/equipe").then((r) => setEquipe(r.equipe)).catch(() => setEquipe([]));
+  }, []);
+  return (
+    <Folha titulo="Transferir atendimento" onFechar={onFechar}>
+      <p className="mb-2 text-[13px] font-semibold text-carvao-500">Setor da conversa</p>
+      <div className="mb-4 flex gap-2">
+        {(["CONSULTAS", "TERAPIAS"] as const).map((s) => (
+          <button key={s} type="button" onClick={() => onSetor(conversa.setor === s ? null : s)} className={`rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition ${conversa.setor === s ? "bg-botao text-white" : "bg-preenche text-carvao-700"}`}>
+            {ROTULO_SETOR[s]}
+          </button>
+        ))}
+      </div>
+      <p className="mb-2 text-[13px] font-semibold text-carvao-500">Recado pra quem recebe (vira nota interna, nunca vai ao cliente)</p>
+      <textarea value={recado} onChange={(e) => setRecado(e.target.value)} rows={2} className="campo mb-4" placeholder="Ex.: mãe quer horário de manhã, já mandei a tabela" />
+      <div className="cartao divide-y divide-separador overflow-hidden">
+        {equipe.filter((c) => c.id !== eu.id && c.id !== conversa.responsavel?.id).map((c) => (
+          <button key={c.id} type="button" onClick={() => onEscolher(c.id, recado)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-preenche active:scale-[0.99]">
+            <Avatar nome={c.nome} cor={c.cor} tamanho={36} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-semibold text-carvao-900">{c.nome}</span>
+              <span className="block text-[12px] text-carvao-500">{c.setores.map((s) => ROTULO_SETOR[s as "CONSULTAS"] ?? s).join(" · ") || "sem setor"}</span>
+            </span>
+            <Icone nome="seta" className="h-4 w-4 text-carvao-400" />
+          </button>
+        ))}
+        {conversa.responsavel ? (
+          <button type="button" onClick={() => onEscolher(null, recado)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[15px] font-semibold text-carvao-700 transition hover:bg-preenche">
+            📥 Devolver pra fila de leads
+          </button>
+        ) : null}
+      </div>
+    </Folha>
+  );
+}
+
+function FolhaModelo({ conversa, onFechar, onEnviado }: { conversa: Conversa; onFechar: () => void; onEnviado: (m: Mensagem) => void }) {
+  const [modelos, setModelos] = useState<Modelo[] | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [escolhido, setEscolhido] = useState<Modelo | null>(null);
+  const [params, setParams] = useState<string[]>([]);
+  const [enviando, setEnviando] = useState(false);
+  useEffect(() => {
+    pedir<{ modelos: Modelo[]; erro?: string }>("/api/modelos").then((r) => { setModelos(r.modelos); if (r.erro) setErro(r.erro); }).catch((e) => { setModelos([]); setErro(e.message); });
+  }, []);
+  async function enviar() {
+    if (!escolhido) return;
+    setEnviando(true);
+    try {
+      const { mensagem } = await pedir<{ mensagem: Mensagem }>(`/api/conversas/${conversa.id}/mensagens`, { method: "POST", body: JSON.stringify({ tipo: "MODELO", nome: escolhido.nome, parametros: params }) });
+      onEnviado(mensagem);
+      avisar("Modelo enviado");
+    } catch (e) {
+      avisar((e as Error).message, { erro: true });
+    } finally {
+      setEnviando(false);
+    }
+  }
+  const previa = escolhido ? escolhido.corpo.replace(/\{\{(\d+)\}\}/g, (_x, n: string) => params[Number(n) - 1] || `[${n}]`) : "";
+  return (
+    <Folha titulo="Modelo aprovado pela Meta" onFechar={onFechar}>
+      {modelos === null ? <p className="text-sm text-carvao-500">Buscando os modelos…</p> : null}
+      {erro ? <p className="mb-3 rounded-xl bg-amber-500/10 px-3 py-2 text-[13px] text-amber-800">{erro}</p> : null}
+      {modelos && !modelos.length && !erro ? <p className="text-sm text-carvao-500">Nenhum modelo aprovado ainda. A direção cria os modelos no Gerenciador do WhatsApp (Meta) e, aprovados, eles aparecem aqui.</p> : null}
+      {!escolhido ? (
+        <div className="cartao divide-y divide-separador overflow-hidden">
+          {modelos?.map((m) => (
+            <button key={m.nome + m.idioma} type="button" onClick={() => { setEscolhido(m); setParams(Array(m.variaveis).fill("")); }} className="block w-full px-4 py-3 text-left transition hover:bg-preenche">
+              <span className="block text-[15px] font-semibold text-carvao-900">{m.nome.replace(/_/g, " ")}</span>
+              <span className="mt-0.5 line-clamp-2 block text-[13px] text-carvao-500">{m.corpo}</span>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {params.map((p, i) => (
+            <input key={i} value={p} onChange={(e) => setParams(params.map((x, j) => (j === i ? e.target.value : x)))} className="campo" placeholder={`Variável {{${i + 1}}}`} />
+          ))}
+          <div className="rounded-2xl bg-[#0a9ea8] px-4 py-3 text-[15px] text-white"><p className="whitespace-pre-wrap">{previa}</p></div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setEscolhido(null)} className="botao-secundario">Outro modelo</button>
+            <button type="button" onClick={enviar} disabled={enviando || params.some((p) => !p.trim())} className="botao-primario flex-1">Enviar pro cliente</button>
+          </div>
+        </div>
+      )}
+    </Folha>
+  );
+}
+
+function FolhaRenomear({ conversa, onFechar, onSalvar }: { conversa: Conversa; onFechar: () => void; onSalvar: (nome: string) => void }) {
+  const [nome, setNome] = useState(conversa.nome.startsWith("Cliente VC-") ? "" : conversa.nome);
+  return (
+    <Folha titulo="Nome do cliente" onFechar={onFechar}>
+      <p className="mb-3 text-[13px] text-carvao-500">{conversa.codigo} · {conversa.telefone}. O nome que você escrever vale mais que o do perfil do WhatsApp.</p>
+      <form onSubmit={(e) => { e.preventDefault(); onSalvar(nome); }} className="flex gap-2">
+        <input value={nome} onChange={(e) => setNome(e.target.value)} className="campo" placeholder="Nome como a equipe conhece" autoFocus />
+        <button type="submit" className="botao-primario">Salvar</button>
+      </form>
+    </Folha>
+  );
+}

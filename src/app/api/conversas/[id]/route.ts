@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { sessaoLiberada } from "@/lib/auth";
+import { abrirConversa, assumir, transferir, mudarSetor, resolver, renomearContato, paraTela } from "@/lib/conversas";
+import type { Setor } from "@/generated/prisma/enums";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const s = await sessaoLiberada();
+  if (!s) return NextResponse.json({ erro: "Entre de novo" }, { status: 401 });
+  const { id } = await ctx.params;
+  const r = await abrirConversa(s, id);
+  if (!r) return NextResponse.json({ erro: "Conversa não encontrada" }, { status: 404 });
+  return NextResponse.json(r);
+}
+
+type Acao =
+  | { acao: "assumir" }
+  | { acao: "transferir"; paraId: string | null; recado?: string }
+  | { acao: "setor"; setor: Setor | null }
+  | { acao: "resolver"; resolvida: boolean }
+  | { acao: "renomear"; nome: string };
+
+/** As acoes de gestao da conversa. Cada uma refaz a pergunta da permissao no servidor. */
+export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const s = await sessaoLiberada();
+  if (!s) return NextResponse.json({ erro: "Entre de novo" }, { status: 401 });
+  const { id } = await ctx.params;
+  const a = (await req.json()) as Acao;
+  try {
+    let c;
+    if (a.acao === "assumir") c = await assumir(s, id);
+    else if (a.acao === "transferir") c = await transferir(s, id, a.paraId, a.recado);
+    else if (a.acao === "setor") c = await mudarSetor(s, id, a.setor);
+    else if (a.acao === "resolver") c = await resolver(s, id, a.resolvida);
+    else if (a.acao === "renomear") c = await renomearContato(s, id, a.nome);
+    else return NextResponse.json({ erro: "Ação desconhecida" }, { status: 400 });
+    return NextResponse.json({ conversa: c ? paraTela(c, s) : null });
+  } catch (e) {
+    return NextResponse.json({ erro: (e as Error).message }, { status: 400 });
+  }
+}

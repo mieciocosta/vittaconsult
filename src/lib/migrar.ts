@@ -1,0 +1,137 @@
+import { prisma } from "./prisma";
+
+/**
+ * Migracao idempotente rodada no boot do servidor (src/instrumentation.ts).
+ *
+ * Mesma estrategia do VittaGestão e do VittaHub: o container sobe e ja tem
+ * que atender, sem passo de CLI que possa quebrar o deploy.
+ *
+ * Regra: SO comandos idempotentes (IF NOT EXISTS / DO block). Nunca DROP.
+ * Mexeu no prisma/schema.prisma, acrescente aqui o ALTER correspondente.
+ */
+const COMANDOS = [
+  `DO $$ BEGIN CREATE TYPE "Papel" AS ENUM ('MASTER','GESTAO','SUPERVISAO','ATENDENTE'); EXCEPTION WHEN duplicate_object THEN null; END $$;`,
+  `DO $$ BEGIN CREATE TYPE "Setor" AS ENUM ('CONSULTAS','TERAPIAS'); EXCEPTION WHEN duplicate_object THEN null; END $$;`,
+  `DO $$ BEGIN CREATE TYPE "StatusConversa" AS ENUM ('ABERTA','RESOLVIDA'); EXCEPTION WHEN duplicate_object THEN null; END $$;`,
+  `DO $$ BEGIN CREATE TYPE "Direcao" AS ENUM ('ENTRADA','SAIDA'); EXCEPTION WHEN duplicate_object THEN null; END $$;`,
+  `DO $$ BEGIN CREATE TYPE "TipoMensagem" AS ENUM ('TEXTO','IMAGEM','AUDIO','VIDEO','DOCUMENTO','FIGURINHA','LOCALIZACAO','CONTATO','MODELO','BOTAO','NOTA','SISTEMA','NAO_SUPORTADA'); EXCEPTION WHEN duplicate_object THEN null; END $$;`,
+  `DO $$ BEGIN CREATE TYPE "StatusMensagem" AS ENUM ('RECEBIDA','PENDENTE','ENVIADA','ENTREGUE','LIDA','FALHOU'); EXCEPTION WHEN duplicate_object THEN null; END $$;`,
+
+  `CREATE TABLE IF NOT EXISTS usuarios (
+     id TEXT PRIMARY KEY,
+     nome TEXT NOT NULL,
+     email TEXT NOT NULL UNIQUE,
+     "senhaHash" TEXT NOT NULL,
+     papel "Papel" NOT NULL DEFAULT 'ATENDENTE',
+     setores "Setor"[] NOT NULL DEFAULT '{}',
+     cor TEXT NOT NULL DEFAULT '#0a9ea8',
+     ativo BOOLEAN NOT NULL DEFAULT true,
+     "senhaTrocadaEm" TIMESTAMP(3),
+     "criadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );`,
+
+  `CREATE TABLE IF NOT EXISTS contatos (
+     id TEXT PRIMARY KEY,
+     "waId" TEXT NOT NULL UNIQUE,
+     codigo SERIAL UNIQUE,
+     nome TEXT,
+     "nomeManual" BOOLEAN NOT NULL DEFAULT false,
+     email TEXT,
+     observacoes TEXT,
+     "optOut" BOOLEAN NOT NULL DEFAULT false,
+     "optOutEm" TIMESTAMP(3),
+     "anuncioId" TEXT,
+     "anuncioTitulo" TEXT,
+     "anuncioTexto" TEXT,
+     "anuncioUrl" TEXT,
+     "ctwaClid" TEXT,
+     "anuncioEm" TIMESTAMP(3),
+     "criadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );`,
+
+  `CREATE TABLE IF NOT EXISTS conversas (
+     id TEXT PRIMARY KEY,
+     "contatoId" TEXT NOT NULL UNIQUE REFERENCES contatos(id) ON DELETE CASCADE,
+     setor "Setor",
+     "setorManual" BOOLEAN NOT NULL DEFAULT false,
+     "responsavelId" TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+     "assumidaEm" TIMESTAMP(3),
+     status "StatusConversa" NOT NULL DEFAULT 'ABERTA',
+     "naoLidas" INTEGER NOT NULL DEFAULT 0,
+     "ultimaMensagemEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     "ultimaPrevia" TEXT,
+     "ultimaDirecao" "Direcao",
+     "ultimaDoClienteEm" TIMESTAMP(3),
+     "primeiraRespostaEm" TIMESTAMP(3),
+     etiquetas TEXT[] NOT NULL DEFAULT '{}',
+     "criadaEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );`,
+  `CREATE INDEX IF NOT EXISTS conversas_responsavel_idx ON conversas("responsavelId");`,
+  `CREATE INDEX IF NOT EXISTS conversas_ultima_idx ON conversas("ultimaMensagemEm");`,
+
+  `CREATE TABLE IF NOT EXISTS midias (
+     id TEXT PRIMARY KEY,
+     mime TEXT NOT NULL,
+     nome TEXT,
+     tamanho INTEGER NOT NULL,
+     dados BYTEA NOT NULL,
+     "derivadaDe" TEXT,
+     "criadaEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );`,
+  `CREATE INDEX IF NOT EXISTS midias_derivada_idx ON midias("derivadaDe");`,
+
+  `CREATE TABLE IF NOT EXISTS mensagens (
+     id TEXT PRIMARY KEY,
+     "conversaId" TEXT NOT NULL REFERENCES conversas(id) ON DELETE CASCADE,
+     direcao "Direcao" NOT NULL,
+     tipo "TipoMensagem" NOT NULL,
+     texto TEXT,
+     "midiaId" TEXT REFERENCES midias(id) ON DELETE SET NULL,
+     "arquivoNome" TEXT,
+     "waId" TEXT UNIQUE,
+     status "StatusMensagem" NOT NULL,
+     erro TEXT,
+     "autorId" TEXT,
+     "autorNome" TEXT,
+     "respostaA" TEXT,
+     "reacaoCliente" TEXT,
+     "reacaoEquipe" TEXT,
+     dados JSONB,
+     editada BOOLEAN NOT NULL DEFAULT false,
+     apagada BOOLEAN NOT NULL DEFAULT false,
+     "criadaEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );`,
+  `CREATE INDEX IF NOT EXISTS mensagens_conversa_idx ON mensagens("conversaId", "criadaEm");`,
+
+  `CREATE TABLE IF NOT EXISTS respostas_rapidas (
+     id TEXT PRIMARY KEY,
+     atalho TEXT NOT NULL UNIQUE,
+     titulo TEXT NOT NULL,
+     texto TEXT NOT NULL,
+     setor "Setor",
+     "criadaPorId" TEXT,
+     "criadaEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );`,
+
+  `CREATE TABLE IF NOT EXISTS auditoria (
+     id TEXT PRIMARY KEY,
+     "usuarioId" TEXT,
+     acao TEXT NOT NULL,
+     alvo TEXT,
+     detalhes JSONB,
+     "criadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );`,
+  `CREATE INDEX IF NOT EXISTS auditoria_criado_idx ON auditoria("criadoEm");`,
+
+  `CREATE TABLE IF NOT EXISTS configuracoes (
+     chave TEXT PRIMARY KEY,
+     valor JSONB NOT NULL,
+     "atualizadaEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+   );`,
+];
+
+export async function migrar() {
+  for (const sql of COMANDOS) {
+    await prisma.$executeRawUnsafe(sql);
+  }
+}

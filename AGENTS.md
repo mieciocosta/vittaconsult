@@ -1,0 +1,64 @@
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing any code. Heed deprecation notices.
+
+# VittaConsult — o CRM de WhatsApp de Consultas e Terapias (Vittalis Saúde, São Luís-MA)
+
+Dono/master: Dr. Miécio (fale em PT-BR com ele, com calor e sem jargão). Nasceu em 16/12/2026 com o pedido: "um CRM vinculado ao WhatsApp, dentro das políticas da Meta, onde os leads caem e as atendentes conversam igual ao WhatsApp: áudio, imagem, PDF, vídeo", com a tecnologia e o visual do **VittaGestão** (`mieciocosta/vittahome`) e as lições do **VittaHub** (o CRM de vacinas) e do **VittaMed** (consultas e terapias).
+
+## Stack e deploy
+
+- **Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4**, tudo em `src/`. Copiado do VittaGestão: `globals.css` (tokens claro/escuro, `cartao`, `campo`, `botao-primario`, `vidro`), `layout.tsx` (tema pelo cookie `vc_tema`, `AJUSTE_CELULAR`), `menu-lateral`, `ilha`, `tema-botao`, `icones`, `ui`.
+- **Prisma 7 + PostgreSQL** com driver adapter; conexão no `prisma.config.ts`; cliente gerado em `src/generated/prisma` (fora do git, no `postinstall`). Modelos de `@/generated/prisma/models`, enums de `@/generated/prisma/enums`.
+- **Migração própria no boot** (`src/instrumentation.ts` → `lib/migrar.ts`, só `IF NOT EXISTS`, nunca DROP). Mexeu no `schema.prisma`, acrescente o `ALTER` lá. Não existe passo manual de migrate.
+- **Login próprio** (`jose` em cookie httpOnly `vittaconsult_sessao`, `bcryptjs`). Num banco NOVO nasce só a conta da direção (`lib/equipe.ts`), com a senha `VITTACONSULT_SENHA_INICIAL` (ou a histórica do projeto, com aviso no log); a troca é obrigatória no 1º acesso. O resto da equipe a direção cadastra em **Equipe**, cada pessoa com uma senha provisória que aparece UMA vez (nunca guardada, nunca no código).
+- **O cadastro manda, não o token** (lição do VittaHub, 24/09): o cookie só tem o id; papel e setores são lidos do banco a cada pedido (`lib/auth.ts`). Conta desativada perde o acesso no próximo clique.
+- **Deploy: Railway**, push na `main` → build + boot (~3 min). Sem staging. `railway.json` com healthcheck em `/login`. Variáveis: `DATABASE_URL`, `AUTH_SECRET`, `APP_URL`, `VITTACONSULT_SENHA_INICIAL`, `VITTACONSULT_DEMO`, `WHATSAPP_PROVIDER`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID`, `META_WABA_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN` (só os NOMES ficam aqui; valores só no Railway).
+- Build local: `DATABASE_URL=postgresql://x:x@localhost:1/x AUTH_SECRET=x npm run build` (o Prisma exige a variável mesmo sem conectar). O `ffmpeg-static` está em `serverExternalPackages` e as chamadas levam `/*turbopackIgnore: true*/`.
+
+## Regras que valem ouro
+
+- **WhatsApp SÓ pela API oficial da Meta (Cloud API), um número só.** Nada de Z-API, Evolution ou bot. `lib/whatsapp.ts` é a única porta: sem `WHATSAPP_PROVIDER=meta` nada sai (desligamento de emergência). O webhook (`/api/webhook/whatsapp`) confere a assinatura `X-Hub-Signature-256` com o `META_APP_SECRET`, aceita só o `META_PHONE_NUMBER_ID` configurado, responde 200 na hora e processa depois; `smb_message_echoes` (coexistência com o app do celular) entra como mensagem da clínica ("Celular da clínica").
+- **Nenhum robô fala com o cliente.** Toda mensagem sai porque alguém tocou em enviar. Respostas prontas (`/atalho`) só vão pra caixa de escrever. IA, se um dia entrar, só fala com a equipe.
+- **Janela de 24h da Meta**: `conversas.ultimaDoClienteEm` é a única fonte. Fora dela, a tela trava a caixa e oferece só os **modelos aprovados** (`/api/modelos`, lidos da WABA). O servidor também recusa (`enviarMensagem`), pra tela velha em cache não mandar nada.
+- **Erro da Meta vira português** (`traduzirErroMeta`), o balão mostra "❌ não enviado · motivo" e **🔁 Reenviar** manda a MESMA linha (não cria outra). Nova tentativa automática só em erro passageiro (a Meta respondeu erro = não duplica); timeout de rede não repete.
+- **Áudio**: o navegador grava webm/mp4; `lib/audio.ts` (ffmpeg) converte pra nota de voz ogg/opus mono com o tratamento de voz do VittaHub (silêncio do começo, passa-alta, chiado, loudnorm); recusada pela Meta, sai como MP3 (plano B). Não converteu = o áudio NÃO sai. O que fica na conversa é o arquivo que o cliente recebeu. O áudio do cliente (ogg) toca no Safari pelo `?como=mp3` (`/api/midia/:id`, convertido uma vez e guardado como `midias.derivadaDe`).
+- **Mídia (bytes) mora na tabela `midias` e NUNCA viaja na lista nem no tempo real** (lição do VittaHub, 23/11: US$ 162 de tráfego num mês). A tela busca por `/api/midia/:id` com cache privado de 1 dia. Coluna nova com arquivo entra nessa regra.
+- **Tempo real por SSE** (`/api/eventos`, barramento em memória `lib/eventos.ts`, 1 instância no Railway). O `/api/eventos` repassa só o que a pessoa pode ver (mesma `podeVer`). Reserva: a lista se renova a cada 15 s só quando o SSE cai.
+- **Quem vê o quê, UM lugar só** (`lib/permissoes.ts`, usada na lista, ao abrir, no SSE e em toda ação): MASTER e GESTAO veem tudo; **SUPERVISAO é do SETOR dela, não da clínica** (lição do VittaHub que custou 4 vazamentos): fila, a própria carteira e as conversas do setor; ATENDENTE vê a fila de leads (sem dona, últimos 7 dias) e a própria carteira. **Conversa com dona é só da dona**, da supervisora do setor e da gestão. Quem responde um lead sem dona assume (`assumirAoResponder`). Transferir leva um recado que vira nota interna (nunca vai ao cliente).
+- **Setor da conversa = o que o cliente procura** (`setorPelaProcura`, regra fixa de palavras, sem IA); a escolha da equipe vence sempre (`setorManual`).
+- **Privacidade**: telefone mascarado nas LISTAS pra quem não é gestão (`telefoneNaLista`), completo na conversa aberta; contato sem nome aparece como "Cliente VC-0001" (`nomeDeExibicao`, só na tela, nunca gravado). Opt-out ("parar", "sair", "não quero receber") marca o contato: modelo não sai mais.
+- **Fuso de São Luís (UTC-3)**: `lib/datas.ts` (`hojeISO`, `hora`, `rotuloDia`). Nunca `toISOString()` pra "hoje".
+- **Auditoria nunca trava a operação e nunca guarda dado sensível** (`lib/auditoria.ts`): ids, nomes de ação e contagens; nunca texto de mensagem, telefone, senha ou token.
+- **Nada de segredo, CPF ou telefone de cliente em código, commit, log ou aqui.** Os clientes de exemplo do modo de teste usam números fictícios (5598900000001…) e sobrenome "Exemplo".
+
+## 🧪 Modo de teste (pedido do dono, 16/12: "deixa uma parte pra teste, quero logar, conversar, mandar áudio, tudo mockado")
+
+`VITTACONSULT_DEMO=true` + a API oficial NÃO configurada (`lib/demo.ts`): a base nasce com 5 clientes fictícios (um deles vindo de "anúncio"), a Meta é fingida (`simularEnvio`: entregue em 1,5 s, lida em 4 s, o cliente responde em ~6 s; áudio da equipe volta como áudio do cliente) e um lead novo chega a cada 4 min. A tela avisa "🧪 Modo de teste". Com a API configurada, o simulador NÃO manda mais nada (só a semente, se a base estiver vazia). Pra ligar de verdade: preencher as variáveis `META_*` e `WHATSAPP_PROVIDER=meta` no Railway (passo a passo na tela **WhatsApp**, só da direção).
+
+## Telas (primeira versão)
+
+- **Conversas** (`/painel/conversas`, `components/chat/`): lista com 📥 Leads · 💼 Minha carteira · 👥 Meu setor/Equipe · ✅ Resolvidas, busca por nome, VC-0001 ou telefone; conversa aberta (`?c=<id>`) com balões no jeito do WhatsApp (✓ ✓✓ azul), faixa do anúncio de origem, Assumir, Transferir (com setor e recado), Resolver, nome do cliente no toque, nota interna amarela, responder/citar, reação, gravar e ouvir antes de enviar, anexar foto/vídeo/PDF, modelo fora das 24h, `/` pras respostas prontas. No celular, uma tela de cada vez e a cápsula some com a conversa aberta.
+- **Respostas prontas** (`/painel/respostas`): a gestão e a supervisão cadastram; todo mundo usa.
+- **Equipe** (`/painel/equipe`, só direção): criar acesso com senha provisória, papel, setores, cor, nova provisória, desligar (inativa + senha aleatória; nada apagado).
+- **WhatsApp** (`/painel/conexao`, só direção): envio ligado/modo de teste/desligado, o número e a qualidade na Meta, o conversor de áudio, o que falta configurar e o passo a passo. Nunca mostra token.
+
+## Testes
+
+- `testes/chat-ui.cjs` (23 checagens num Chromium de verdade, banco NOVO, `VITTACONSULT_DEMO=true`): login sem nada preenchido, troca de senha obrigatória, fila, abrir, assumir, texto com ✓✓ ao vivo e a resposta simulada, gravar/ouvir/enviar áudio (microfone falso do Chromium) e o áudio de volta, PDF, nota interna, carteira, tema escuro, equipe com senha provisória, tela do WhatsApp, supervisora no celular (caixa de escrever dentro da tela, cápsula escondida) e o lead com dona sumindo da fila dos outros; console sem erro. Postgres local em `/var/tmp/vcpg` (porta 5499). O cabeçalho do arquivo diz como rodar.
+- Antes de commitar: `npx tsc --noEmit`, `npx eslint src` (as regras do React 19 pegam `setState` em efeito e impureza na renderização: use `useSyncExternalStore` ou inicializador preguiçoso) e `npm run build`. **O build não pega erro de execução**: rode o teste de tela.
+
+## Decisões do dono e o que ficou em aberto (16/12)
+
+- Tecnologia e visual: os do VittaGestão ("gostei muito da parte do front"). Stack do VittaHub (Express + React) NÃO foi usada.
+- Modo de teste mockado: feito (acima).
+- Em aberto, perguntado ao dono: nome final (o repositório é `vittaconsult`); número do WhatsApp (novo só de consultas, ou o 7016 do VittaHub, que hoje manda tudo pro VittaHub); se agenda, caixa e prontuário ficam no VittaMed (ponte só de leitura) ou entram aqui; quem é quem na equipe; régua de bônus/metas; Instagram Direct.
+- Próximas etapas sugeridas (pela ordem dos prompts do dono): ponte com o VittaMed (paciente, agenda, sessões); cartão oficial de agendamento com fonte única; Clientes em Potencial; anúncio de origem com a arte; auditoria rica; Instagram.
+
+## Armadilhas conhecidas
+
+- Sandbox sem rede externa: `prisma db push` não roda localmente (por isso o `migrar.ts`); o Chromium do Playwright vem pré-instalado (`require('playwright')`).
+- `lib/migrar.ts` e `prisma/schema.prisma` precisam andar juntos.
+- Os componentes do chat injetam estilo pelo Tailwind; cor fixa só em `vc-nota` e `vc-fundo-chat` (no fim do `globals.css`, com a versão escura). Não use `dark:` do Tailwind nem `bg-white`: use o papel (`bg-superficie`, `bg-preenche`).
+- O `Suspense` em volta do `MenuLateral` e do `Inbox` existe porque usam `useSearchParams` (sem ele o build reclama).
+- O Buffer do Node não entra direto no `Bytes` do Prisma 7: use `paraBytes()` (`lib/conversas.ts`).
