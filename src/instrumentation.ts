@@ -24,6 +24,16 @@ export async function register() {
       await semearDemo();
       if (!envioLigado()) iniciarLeadsDeTeste();
     }
+    // Ponte com o VittaMed (paciente, agenda, sessoes, planos): so le, de 10 em 10 min.
+    // Sem VITTAMED_API_URL/INTEGRACAO_TOKEN nao roda; no modo de teste nasce uma
+    // carteira FICTICIA ligada aos clientes de exemplo.
+    const { iniciarSincronizacaoPeriodica } = await import("@/lib/sincronizar");
+    const { pontePronta } = await import("@/lib/vittamed");
+    if (pontePronta()) iniciarSincronizacaoPeriodica();
+    else if (demoLigado()) {
+      const { semearPacientesDemo } = await import("@/lib/demo-pacientes");
+      await semearPacientesDemo();
+    }
     const { prepararConversor } = await import("@/lib/audio");
     prepararConversor().then((e) => console.log(`[vittaconsult] conversor de áudio: ${e.ok ? "ok" : `FALHOU (${e.erro})`}`));
   } catch (erro) {

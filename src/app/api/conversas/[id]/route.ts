@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sessaoLiberada } from "@/lib/auth";
 import { abrirConversa, assumir, transferir, mudarSetor, resolver, renomearContato, paraTela } from "@/lib/conversas";
 import type { Setor } from "@/generated/prisma/enums";
+import { familiaDoTelefone } from "@/lib/sincronizar";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const { id } = await ctx.params;
   const r = await abrirConversa(s, id);
   if (!r) return NextResponse.json({ erro: "Conversa não encontrada" }, { status: 404 });
-  return NextResponse.json(r);
+  // quem e o paciente por tras deste telefone (vem do VittaMed; falhou = sem familia, a conversa abre igual)
+  const { waId, ...resto } = r;
+  const familia = await familiaDoTelefone(waId).catch(() => ({ pacientes: [] }));
+  return NextResponse.json({ ...resto, familia });
 }
 
 type Acao =

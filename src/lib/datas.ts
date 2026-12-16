@@ -44,6 +44,26 @@ export function rotuloDia(d: Date | string, agora = new Date()) {
   return `${dd}/${m}/${a}`;
 }
 
+/**
+ * Rotulo de um DIA puro ("2026-12-22", de uma coluna @db.Date), olhando pra
+ * frente e pra tras: "Hoje", "Amanhã", "Ontem", "quinta-feira" (ate 6 dias
+ * pra frente ou pra tras) ou "22/12". Nunca passa por `new Date(dia)`, que
+ * leria a data como UTC e viraria o dia anterior em Sao Luis.
+ */
+export function rotuloData(dia: string, agora = new Date()) {
+  const hoje = hojeISO(agora);
+  if (dia === hoje) return "Hoje";
+  const diff = Math.round((inicioDoDia(dia).getTime() - inicioDoDia(hoje).getTime()) / 86400000);
+  if (diff === 1) return "Amanhã";
+  if (diff === -1) return "Ontem";
+  if (Math.abs(diff) < 7) {
+    const sem = DIAS[new Date(`${dia}T12:00:00Z`).getUTCDay()];
+    return diff > 0 ? sem : `${sem} passada`.replace("sábado passada", "sábado passado").replace("domingo passada", "domingo passado");
+  }
+  const [, m, dd] = dia.split("-");
+  return `${dd}/${m}`;
+}
+
 /** O que aparece na lista: a hora se foi hoje, "Ontem", o dia da semana ou a data curta. */
 export function quandoCurto(d: Date | string, agora = new Date()) {
   const r = rotuloDia(d, agora);

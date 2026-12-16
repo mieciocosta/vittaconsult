@@ -228,6 +228,7 @@ export async function abrirConversa(s: Sessao, id: string) {
   return {
     conversa: { ...paraTela(c, s), telefone: formatarTelefone(c.contato.waId), naoLidas: 0 },
     mensagens: mensagens.map(mensagemParaTela),
+    waId: c.contato.waId,
   };
 }
 

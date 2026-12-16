@@ -23,3 +23,7 @@ Num banco novo nasce só a conta da direção (`miecio@vittalissaude.com.br`, se
 Preencha no Railway `WHATSAPP_PROVIDER=meta`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID`, `META_WABA_ID`, `META_APP_SECRET` e `META_VERIFY_TOKEN`, e aponte o webhook da Meta pra `https://<endereço>/api/webhook/whatsapp`. O passo a passo está na tela **WhatsApp** (só a direção vê).
 
 As regras de negócio, as decisões do dono e as lições que custaram caro estão em `AGENTS.md`.
+
+## Ponte com o VittaMed
+
+O paciente, a agenda, as sessões e os planos nascem no VittaMed; o VittaConsult só lê (de 10 em 10 minutos) pra mostrar ao lado de cada conversa. Variáveis no Railway: `VITTAMED_API_URL` e `INTEGRACAO_TOKEN` (a mesma chave nos dois projetos). Contrato em `docs/integracao-vittamed.md`.

@@ -7,7 +7,7 @@ import { Avatar } from "../ui";
 import { avisar } from "../ilha";
 import ConversaAberta from "./conversa";
 import { quandoCurto } from "@/lib/datas";
-import { pedir, ROTULO_SETOR, type Caixa, type Conversa, type Eu, type Mensagem } from "./tipos";
+import { pedir, ROTULO_SETOR, type Caixa, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
 
 /**
  * A tela de conversas: lista a esquerda (fila de leads, minha carteira,
@@ -26,6 +26,7 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
   const [carregando, setCarregando] = useState(true);
   const [contagem, setContagem] = useState({ leads: 0, minhas: 0, naoLidas: 0 });
   const [aberta, setAberta] = useState<Conversa | null>(null);
+  const [familia, setFamilia] = useState<Familia>({ pacientes: [] });
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const [ligado, setLigado] = useState(true);
   const abertaRef = useRef<string | null>(null);
@@ -66,10 +67,11 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
   useEffect(() => {
     if (!abertaId) return;
     let vivo = true;
-    pedir<{ conversa: Conversa; mensagens: Mensagem[] }>(`/api/conversas/${abertaId}`)
+    pedir<{ conversa: Conversa; mensagens: Mensagem[]; familia?: Familia }>(`/api/conversas/${abertaId}`)
       .then((r) => {
         if (!vivo) return;
         setAberta(r.conversa);
+        setFamilia(r.familia ?? { pacientes: [] });
         setMensagens(r.mensagens);
         setLista((l) => l.map((c) => (c.id === abertaId ? { ...c, naoLidas: 0 } : c)));
         recarregarContagem();
@@ -204,7 +206,7 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
       {/* conversa */}
       <div className={`min-w-0 flex-1 ${abertaId ? "flex" : "hidden lg:flex"} flex-col`}>
         {aberta && aberta.id === abertaId ? (
-          <ConversaAberta key={aberta.id} conversa={aberta} mensagens={mensagens.filter((m) => m.conversaId === aberta.id)} eu={eu} onVoltar={voltar} onEnviou={aoEnviou} onAtualizar={aoAtualizar} onMensagem={aoMensagem} />
+          <ConversaAberta key={aberta.id} conversa={aberta} familia={familia} mensagens={mensagens.filter((m) => m.conversaId === aberta.id)} eu={eu} onVoltar={voltar} onEnviou={aoEnviou} onAtualizar={aoAtualizar} onMensagem={aoMensagem} />
         ) : abertaId ? (
           <p className="m-auto text-sm text-carvao-400">Abrindo…</p>
         ) : (

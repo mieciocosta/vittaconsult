@@ -14,7 +14,9 @@ type Item = { href: string; rotulo: string; icone: NomeIcone; cor: string };
 const CONVERSAS: Item = { href: "/painel/conversas", rotulo: "Conversas", icone: "conversa", cor: "from-[#4cd964] to-[#28a745]" };
 const EQUIPE: Item = { href: "/painel/equipe", rotulo: "Equipe", icone: "equipe", cor: "from-[#46e0e6] to-[#0a9ea8]" };
 const RESPOSTAS: Item = { href: "/painel/respostas", rotulo: "Respostas prontas", icone: "nota", cor: "from-[#ffb340] to-[#ff8a00]" };
+const PACIENTES: Item = { href: "/painel/pacientes", rotulo: "Pacientes", icone: "familia", cor: "from-[#ff7a9e] to-[#e0366c]" };
 const CONEXAO: Item = { href: "/painel/conexao", rotulo: "WhatsApp", icone: "whatsapp", cor: "from-[#7d7bff] to-[#5856d6]" };
+const INTEGRACAO: Item = { href: "/painel/integracao", rotulo: "Integração VittaMed", icone: "plano", cor: "from-[#8e8e93] to-[#636366]" };
 
 function Quadrado({ item }: { item: Item }) {
   return (
@@ -75,18 +77,20 @@ export default function MenuLateral({
     <nav className="flex flex-col gap-0.5">
       {titulo("Atendimento")}
       {linha(CONVERSAS)}
+      {linha(PACIENTES)}
       {linha(RESPOSTAS)}
       {administra ? (
         <>
           {titulo("Direção")}
           {linha(EQUIPE)}
           {linha(CONEXAO)}
+          {linha(INTEGRACAO)}
         </>
       ) : null}
     </nav>
   );
 
-  const abas: Item[] = administra ? [CONVERSAS, RESPOSTAS, EQUIPE] : [CONVERSAS, RESPOSTAS];
+  const abas: Item[] = [CONVERSAS, PACIENTES, RESPOSTAS];
   const idx = abas.findIndex((a) => ativo(a.href));
   const colunas = abas.length + 1;
   const indice = mais || idx === -1 ? abas.length : idx;

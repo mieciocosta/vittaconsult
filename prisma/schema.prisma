@@ -222,3 +222,103 @@ model Configuracao {
 
   @@map("configuracoes")
 }
+
+/// ─── Ponte com o VittaMed (somente leitura) ───────────────────────────────
+/// Paciente, profissional, atendimento e plano NASCEM no VittaMed e chegam aqui
+/// pela sincronizacao (lib/sincronizar.ts). Aqui mora so o relacionamento.
+/// `origem` = VITTAMED ou DEMO (ficticio, pra ver as telas): nunca apagar
+/// carteira sem olhar esse campo.
+
+model Profissional {
+  id            String   @id @default(cuid())
+  externoId     Int      @unique
+  nome          String
+  perfil        String?
+  especialidades String[] @default([])
+  cor           String?
+  ativo         Boolean  @default(true)
+  atualizadoEm  DateTime @default(now())
+
+  pacientes    Paciente[]
+  atendimentos Atendimento[]
+  planos       Plano[]
+
+  @@map("profissionais")
+}
+
+model Paciente {
+  id               String    @id @default(cuid())
+  externoId        Int?      @unique
+  origem           String    @default("VITTAMED")
+  nome             String
+  nascimento       DateTime? @db.Date
+  sexo             String?
+  responsavel      String?
+  /// telefone de contato (so digitos); e por ele que o paciente casa com a conversa
+  telefone         String?
+  telefonePaciente String?
+  bairro           String?
+  cidade           String?
+  classificacao    String?
+  profissionalId   String?
+  profissional     Profissional? @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  emAcompanhamento Boolean   @default(false)
+  ativo            Boolean   @default(true)
+  criadoEm         DateTime  @default(now())
+  atualizadoEm     DateTime  @default(now())
+
+  atendimentos Atendimento[]
+  planos       Plano[]
+
+  @@index([telefone])
+  @@index([nome])
+  @@map("pacientes")
+}
+
+model Atendimento {
+  id             String    @id @default(cuid())
+  externoId      Int       @unique
+  pacienteId     String
+  paciente       Paciente  @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  profissionalId String?
+  profissional   Profissional? @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  dia            DateTime  @db.Date
+  hora           String
+  horaFim        String?
+  tipo           String
+  nomeTipo       String
+  status         String
+  presenca       String?
+  sessaoNumero   Int?
+  local          String?
+  setor          String?
+  especialidade  String?
+  atualizadoEm   DateTime  @default(now())
+
+  @@index([pacienteId, dia])
+  @@index([dia])
+  @@map("atendimentos")
+}
+
+model Plano {
+  id             String    @id @default(cuid())
+  externoId      Int       @unique
+  pacienteId     String
+  paciente       Paciente  @relation(fields: [pacienteId], references: [id], onDelete: Cascade)
+  profissionalId String?
+  profissional   Profissional? @relation(fields: [profissionalId], references: [id], onDelete: SetNull)
+  titulo         String
+  especialidade  String?
+  totalSessoes   Int?
+  feitas         Int       @default(0)
+  restantes      Int?
+  acabando       Boolean   @default(false)
+  inicio         DateTime? @db.Date
+  fim            DateTime? @db.Date
+  status         String
+  local          String?
+  atualizadoEm   DateTime  @default(now())
+
+  @@index([pacienteId])
+  @@map("planos")
+}

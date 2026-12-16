@@ -13,7 +13,8 @@ import { avisar } from "../ilha";
 import Balao from "./balao";
 import Gravador from "./gravador";
 import { rotuloDia } from "@/lib/datas";
-import { pedir, ROTULO_SETOR, type Conversa, type Eu, type Mensagem } from "./tipos";
+import { pedir, ROTULO_SETOR, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
+import FaixaFamilia from "./faixa-familia";
 
 type Modelo = { nome: string; idioma: string; categoria: string; corpo: string; variaveis: number; cabecalho: string | null; rodape: string | null };
 type Colega = { id: string; nome: string; cor: string; papel: string; setores: string[] };
@@ -26,6 +27,7 @@ type Resposta = { id: string; atalho: string; titulo: string; texto: string };
  */
 export default function ConversaAberta({
   conversa,
+  familia,
   mensagens,
   eu,
   onVoltar,
@@ -34,6 +36,7 @@ export default function ConversaAberta({
   onMensagem,
 }: {
   conversa: Conversa;
+  familia?: Familia;
   mensagens: Mensagem[];
   eu: Eu;
   onVoltar: () => void;
@@ -206,7 +209,8 @@ export default function ConversaAberta({
         ) : null}
       </header>
 
-      {/* faixa de contexto */}
+      {/* faixa de contexto: quem e o paciente (vem do VittaMed) e o anuncio */}
+      {familia?.pacientes.length ? <FaixaFamilia familia={familia} /> : null}
       {conversa.anuncio ? (
         <div className="mx-3 mt-2 rounded-2xl bg-vitta-50 px-3.5 py-2.5 text-[13px] text-vitta-900 ring-1 ring-inset ring-vitta-200">
           <p className="font-semibold">📣 Veio por um anúncio{conversa.anuncio.titulo ? `: ${conversa.anuncio.titulo}` : ""}</p>

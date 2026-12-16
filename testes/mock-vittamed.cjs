@@ -1,0 +1,53 @@
+/*
+ * VittaMed SIMULADO pra testar a ponte sem o sistema de verdade: serve o
+ * contrato de docs/integracao-vittamed.md com dados FICTICIOS (pacientes
+ * "Exemplo", telefones 559890000000x que nao existem).
+ *
+ *   PORTA=5711 TOKEN=chave-de-teste-com-16-mais node testes/mock-vittamed.cjs
+ */
+const http = require("node:http");
+const PORTA = Number(process.env.PORTA || 5711);
+const TOKEN = process.env.TOKEN || "chave-de-teste-com-16-mais";
+const hoje = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+const dia = (n) => new Date(new Date(`${hoje}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
+const ano = Number(hoje.slice(0, 4));
+const agora = new Date().toISOString();
+
+const profissionais = [
+  { id: 1, nome: "Dra. Camila Exemplo", perfil: "neuropediatra", especialidades: ["Neuropediatria"], cor: "#5856d6", ativo: true },
+  { id: 2, nome: "Fga. Beatriz Exemplo", perfil: "fonoaudiologa", especialidades: ["Fonoaudiologia"], cor: "#ff8a00", ativo: true },
+];
+const pacientes = [
+  { id: 501, nome: "Miguel Exemplo", nascimento: `${ano - 3}-05-20`, sexo: "M", responsavel: "Mariana Exemplo", telefone: "5598900000001", telefone_paciente: null, bairro: "Calhau", cidade: "São Luís", classificacao: "em acompanhamento", profissional_responsavel_id: 1, profissionais_junto: [], em_acompanhamento: true, tem_foto: false, ativo: true, criado_em: agora, atualizado_em: agora },
+  { id: 502, nome: "Laura Exemplo", nascimento: `${ano - 5}-01-08`, sexo: "F", responsavel: "Juliana Exemplo", telefone: "5598900000003", telefone_paciente: null, bairro: "Olho d'Água", cidade: "São Luís", classificacao: "em acompanhamento", profissional_responsavel_id: 2, profissionais_junto: [1], em_acompanhamento: true, tem_foto: false, ativo: true, criado_em: agora, atualizado_em: agora },
+  { id: 503, nome: "Pedro Exemplo", nascimento: `${ano - 9}-09-30`, sexo: "M", responsavel: "Sem conversa Exemplo", telefone: "5598977777777", telefone_paciente: null, bairro: "Turu", cidade: "São Luís", classificacao: null, profissional_responsavel_id: 1, profissionais_junto: [], em_acompanhamento: false, tem_foto: false, ativo: true, criado_em: agora, atualizado_em: agora },
+];
+const atendimentos = [
+  { id: 7001, paciente_id: 501, profissional_id: 1, data: dia(-30), hora: "09:00", hora_fim: "09:40", tipo: "consulta", nome_tipo: "Consulta", status: "finalizado", presenca: "presente", sessao_numero: null, local: "clínica", setor: "consultas", especialidade: "Neuropediatria", atualizado_em: agora },
+  { id: 7002, paciente_id: 501, profissional_id: 1, data: dia(2), hora: "11:00", hora_fim: null, tipo: "retorno", nome_tipo: "Retorno", status: "confirmado", presenca: null, sessao_numero: null, local: "clínica", setor: "consultas", especialidade: "Neuropediatria", atualizado_em: agora },
+  { id: 7003, paciente_id: 502, profissional_id: 2, data: dia(-7), hora: "16:00", hora_fim: null, tipo: "sessao", nome_tipo: "Sessão", status: "faltou", presenca: "falta", sessao_numero: 3, local: "clínica", setor: "terapias", especialidade: "Fonoaudiologia", atualizado_em: agora },
+  { id: 7004, paciente_id: 502, profissional_id: 2, data: dia(0), hora: "16:00", hora_fim: null, tipo: "sessao", nome_tipo: "Sessão", status: "agendado", presenca: null, sessao_numero: 4, local: "clínica", setor: "terapias", especialidade: "Fonoaudiologia", atualizado_em: agora },
+];
+const planos = [
+  { id: 9001, paciente_id: 502, profissional_id: 2, titulo: "Pacote de fonoaudiologia · 8 sessões", especialidade: "Fonoaudiologia", total_sessoes: 8, feitas: 3, restantes: 5, acabando: false, frequencia_semanal: 1, inicio: dia(-30), fim: null, status: "ativo", local: "clínica", atualizado_em: agora },
+];
+
+let chamadas = 0;
+http
+  .createServer((req, res) => {
+    const u = new URL(req.url, "http://x");
+    const json = (code, body) => {
+      res.writeHead(code, { "content-type": "application/json" });
+      res.end(JSON.stringify(body));
+    };
+    if (u.pathname === "/__chamadas") return json(200, { chamadas });
+    if (req.headers["x-integracao-token"] !== TOKEN) return json(401, { erro: "token inválido" });
+    chamadas++;
+    if (u.pathname === "/api/integracao/status") return json(200, { ok: true, sistema: "vittamed", hoje, pacientes: pacientes.length, profissionais: profissionais.length, planos_ativos: planos.length });
+    if (u.pathname === "/api/integracao/profissionais") return json(200, { itens: profissionais });
+    if (u.pathname === "/api/integracao/pacientes") return json(200, { total: pacientes.length, pagina: 1, por: 300, itens: pacientes });
+    if (u.pathname === "/api/integracao/atendimentos") return json(200, { de: u.searchParams.get("de"), ate: u.searchParams.get("ate"), itens: atendimentos });
+    if (u.pathname === "/api/integracao/planos") return json(200, { itens: planos });
+    json(404, { erro: "rota desconhecida" });
+  })
+  .listen(PORTA, () => console.log(`VittaMed simulado na ${PORTA}`));

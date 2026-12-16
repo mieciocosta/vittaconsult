@@ -47,6 +47,23 @@ export type Mensagem = {
   criadaEm: string;
 };
 
+/** O que a ponte com o VittaMed sabe do paciente por tras do telefone. */
+export type PacienteDaConversa = {
+  id: string;
+  externoId: number | null;
+  nome: string;
+  idade: string | null;
+  responsavel: string | null;
+  profissional: string | null;
+  classificacao: string | null;
+  proximo: { dia: string; hora: string; nomeTipo: string; profissional: string | null; status: string } | null;
+  ultimo: { dia: string; nomeTipo: string; presenca: string | null } | null;
+  plano: { titulo: string; feitas: number; total: number | null; restantes: number | null; acabando: boolean } | null;
+  faltasRecentes: number;
+  link: string | null;
+};
+export type Familia = { pacientes: PacienteDaConversa[] };
+
 export type Eu = { id: string; nome: string; papel: Papel; setores: Setor[] };
 
 export type Caixa = "leads" | "minhas" | "setor" | "resolvidas";
