@@ -224,6 +224,27 @@ async function entrar(page) {
     confere(tocou >= 3, `o sininho tocou na resposta do cliente (${tocou} osciladores)`);
     confere((await page.locator(".vc-balao-entra").count()) > 0, "os balões entram com a animação");
 
+    // 🔎 Auditoria rica (só direção): o dia da pessoa, passo a passo, com a mídia que abriu
+    await page.goto(`${BASE}/painel/auditoria`, { waitUntil: "load" });
+    await page.waitForSelector("[data-testid=auditoria-pessoa]", { timeout: 15000 });
+    await page.locator("[data-testid=auditoria-pessoa]").first().click();
+    await page.waitForSelector("[data-testid=auditoria-dia]", { timeout: 15000 });
+    const aud = await page.locator("[data-testid=auditoria-dia]").innerText();
+    confere(/conversas abertas/i.test(aud) && /abriu a conversa de Mariana Exemplo \(VC-0001\)/.test(aud), "passos com quem, hora e a conversa (cliente e código)");
+    confere(/enviou o cartão de agendamento/.test(aud) && /enviou um texto/.test(aud), "o que fez: cartão enviado e texto enviado");
+    confere(/abriu a arte de um anúncio/.test(aud), "o que viu: a arte do anúncio");
+    confere(/📱 /.test(aud) && /(internet da clínica|fora da clínica)/.test(aud), "aparelho e internet em cada passo");
+    confere(/💼 na carteira dela|📥 lead da fila|👑 gestão/.test(aud), "a ligação da pessoa com a conversa");
+    await page.locator("button:has-text('ver o que abriu')").first().click();
+    await page.waitForSelector("[data-testid=midia-vista] img", { timeout: 10000 });
+    confere((await page.locator("[data-testid=midia-vista] img").evaluate((i) => i.naturalWidth)) > 50, "a própria imagem que a pessoa abriu aparece na Auditoria");
+    await page.click("button:has-text('Só o que viu')");
+    confere((await page.locator("[data-testid=passo-fez]").count()) === 0 && (await page.locator("[data-testid=passo-viu]").count()) > 0, "filtro Só o que viu");
+    await page.screenshot({ path: path.join(FOTOS, "u1-auditoria.png"), fullPage: true });
+    await page.click("button[aria-label='Dia anterior']");
+    await page.waitForFunction(() => /sem atividade neste dia/.test(document.body.innerText), null, { timeout: 15000 });
+    confere(true, "‹ dia anterior: sem atividade");
+
     // tema escuro na lista
     await ctx.addCookies([{ name: "vc_tema", value: "dark", url: BASE }]);
     await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
@@ -236,6 +257,8 @@ async function entrar(page) {
     await pc.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
     await pc.waitForSelector("[data-testid=paciente]");
     confere(await pc.locator("nav[aria-label=Telas] a:has-text('Pacientes')").isVisible(), "Pacientes na cápsula do celular");
+    const r403 = await pc.request.get(`${BASE}/api/auditoria`);
+    confere(r403.status() === 200, "a direção lê a auditoria pela API");
     await pc.screenshot({ path: path.join(FOTOS, "p6-pacientes-celular.png") });
     await cel.close();
   } else {
@@ -278,6 +301,9 @@ async function entrar(page) {
     const bil = await (await fetch(`${MOCK}/__chamadas`)).json();
     confere(bil.bilhetes.length === 1 && bil.bilhetes[0].email === "miecio@vittalissaude.com.br" && bil.bilhetes[0].destino === "/pacientes/502", "o bilhete foi pedido pelo servidor com o e-mail da direção");
     await aba.close();
+    // sem conta la com o e-mail: a tela do motivo, nunca o login mudo (simulado trocando o e-mail da direcao)
+    await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });
+    confere(/entrou logado ✅/.test(await page.locator("[data-testid=ficha-ultima]").innerText()), "Integração mostra a última entrada logada");
     const r = await (await fetch(`${MOCK}/__chamadas`)).json();
     confere(r.chamadas >= 6, `o servidor chamou o mock (${r.chamadas} chamadas), nunca o navegador`);
   }

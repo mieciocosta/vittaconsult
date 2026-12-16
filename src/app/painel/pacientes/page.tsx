@@ -1,4 +1,5 @@
 import { exigirSessao } from "@/lib/auth";
+import { auditar } from "@/lib/auditoria";
 import { podeAdministrar } from "@/lib/permissoes";
 import { TituloSecao } from "@/components/ui";
 import { prisma } from "@/lib/prisma";
@@ -22,6 +23,7 @@ const dia = (d: Date) => d.toISOString().slice(0, 10);
  */
 export default async function PaginaPacientes() {
   const s = await exigirSessao();
+  auditar(s.id, "abriu_pacientes").catch(() => {});
   const hoje = hojeISO();
   const ha60 = somaDias(hoje, -60);
   const pacientes = await prisma.paciente.findMany({

@@ -18,6 +18,7 @@ const POTENCIAIS: Item = { href: "/painel/potenciais", rotulo: "Clientes em Pote
 const PACIENTES: Item = { href: "/painel/pacientes", rotulo: "Pacientes", icone: "familia", cor: "from-[#ff7a9e] to-[#e0366c]" };
 const CONEXAO: Item = { href: "/painel/conexao", rotulo: "WhatsApp", icone: "whatsapp", cor: "from-[#7d7bff] to-[#5856d6]" };
 const ANUNCIOS: Item = { href: "/painel/anuncios", rotulo: "Anúncios vs Leads", icone: "grafico", cor: "from-[#ff5e7e] to-[#c2185b]" };
+const AUDITORIA: Item = { href: "/painel/auditoria", rotulo: "Auditoria", icone: "alerta", cor: "from-[#636366] to-[#2c2c2e]" };
 const INTEGRACAO: Item = { href: "/painel/integracao", rotulo: "Integração VittaMed", icone: "plano", cor: "from-[#8e8e93] to-[#636366]" };
 
 function Quadrado({ item }: { item: Item }) {
@@ -96,6 +97,7 @@ export default function MenuLateral({
           {linha(EQUIPE)}
           {linha(CONEXAO)}
           {linha(INTEGRACAO)}
+          {linha(AUDITORIA)}
         </>
       ) : null}
     </nav>

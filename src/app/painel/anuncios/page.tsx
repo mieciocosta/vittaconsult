@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { exigirSessao } from "@/lib/auth";
+import { auditar } from "@/lib/auditoria";
 import { podeVerNumeros } from "@/lib/permissoes";
 import { TituloSecao } from "@/components/ui";
 import { prisma } from "@/lib/prisma";
@@ -20,6 +21,7 @@ const desdeDias = (dias: number) => new Date(Date.now() - dias * 86400000);
  */
 export default async function PaginaAnuncios({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const s = await exigirSessao();
+  auditar(s.id, "abriu_anuncios").catch(() => {});
   if (!podeVerNumeros(s.papel)) notFound();
   const { p } = await searchParams;
   const dias = PERIODOS[p ?? "30"] ?? 30;

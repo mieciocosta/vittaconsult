@@ -221,9 +221,13 @@ model Auditoria {
   acao      String
   alvo      String?
   detalhes  Json?
+  /// de onde veio o pedido (internet) e em que aparelho (navegador resumido); nunca o user-agent inteiro
+  ip        String?
+  aparelho  String?
   criadoEm  DateTime @default(now())
 
   @@index([criadoEm])
+  @@index([usuarioId, criadoEm])
   @@map("auditoria")
 }
 

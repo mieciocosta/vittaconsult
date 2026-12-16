@@ -36,7 +36,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     }
     mime = "audio/mpeg";
   }
-  if (msg) auditar(s.id, "abriu_midia", msg.conversaId, { tipo: mime.split("/")[0] }).catch(() => {});
+  // a trilha guarda QUAL midia (o id, pra direcao ver a imagem/ouvir o audio na Auditoria), nunca o conteudo
+  auditar(s.id, msg ? "abriu_midia" : "abriu_arte", msg?.conversaId ?? null, { tipo: mime.split("/")[0], midiaId: m.id, mime }).catch(() => {});
   const nome = encodeURIComponent(m.nome ?? "arquivo");
   const baixar = new URL(req.url).searchParams.get("baixar") === "1";
   return new Response(new Uint8Array(dados.buffer.slice(dados.byteOffset, dados.byteOffset + dados.byteLength) as ArrayBuffer), {

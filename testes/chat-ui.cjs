@@ -161,6 +161,8 @@ function confere(cond, msg) {
   await cel.waitForURL(/painel\/conversas/, { timeout: 20000 });
   await cel.waitForSelector("text=Carlos Exemplo", { timeout: 15000 });
   confere(true, "supervisora entra pelo celular e vê a fila");
+  const aud = await cel.request.get(`${BASE}/api/auditoria`);
+  confere(aud.status() === 403, "a supervisora NÃO lê a auditoria (403)");
   await cel.screenshot({ path: path.join(FOTOS, "10-celular-lista.png") });
   await cel.click("text=Carlos Exemplo");
   await cel.waitForSelector("textarea", { timeout: 15000 });

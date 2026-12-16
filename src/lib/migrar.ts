@@ -215,6 +215,10 @@ const COMANDOS = [
   `CREATE INDEX IF NOT EXISTS anuncio_toques_contato_idx ON anuncio_toques("contatoId");`,
   `CREATE INDEX IF NOT EXISTS anuncio_toques_anuncio_idx ON anuncio_toques("anuncioId");`,
   `CREATE INDEX IF NOT EXISTS anuncio_toques_quando_idx ON anuncio_toques(quando);`,
+  // 🔎 Auditoria rica (16/12): internet e aparelho em cada passo
+  `ALTER TABLE auditoria ADD COLUMN IF NOT EXISTS ip TEXT;`,
+  `ALTER TABLE auditoria ADD COLUMN IF NOT EXISTS aparelho TEXT;`,
+  `CREATE INDEX IF NOT EXISTS auditoria_usuario_criado_idx ON auditoria("usuarioId", "criadoEm");`,
   `CREATE TABLE IF NOT EXISTS anuncios (
     "adId" TEXT PRIMARY KEY, nome TEXT, conjunto TEXT, campanha TEXT, titulo TEXT, legenda TEXT, status TEXT,
     "fotoId" TEXT, "criativoId" TEXT, "atualizadoEm" TIMESTAMP(3), erro TEXT, "erroEm" TIMESTAMP(3)

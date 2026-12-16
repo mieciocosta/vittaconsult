@@ -202,6 +202,8 @@ export async function listarConversas(s: Sessao, caixa: Caixa, busca = ""): Prom
     take: 200,
     select: SELECT_CONVERSA,
   });
+  // busca por nome/telefone fica na trilha (o que procurou e quantos achou; nunca o resultado)
+  if (q.length >= 2) auditar(s.id, "buscou", null, { termo: q.slice(0, 40), achou: rows.length, caixa }).catch(() => {});
   return rows.map((c) => paraTela(c, s));
 }
 
@@ -413,7 +415,10 @@ export async function enviarMensagem(s: Sessao, conversaId: string, e: Envio): P
     if (!texto) throw new Error("Mensagem vazia.");
     // o cartão oficial de agendamento fica marcado (data, hora, serviço), pra achar o último que circulou
     const cartao = lerCartao(texto);
-    if (cartao) dados = { cartao: { tipo: cartao.tipo, data: cartao.data, hora: cartao.hora, servico: cartao.servico, paciente: cartao.paciente } } as Prisma.InputJsonValue;
+    if (cartao) {
+      dados = { cartao: { tipo: cartao.tipo, data: cartao.data, hora: cartao.hora, servico: cartao.servico, paciente: cartao.paciente } } as Prisma.InputJsonValue;
+      auditar(s.id, "enviou_cartao", conversaId, { tipo: cartao.tipo, data: cartao.data, hora: cartao.hora }).catch(() => {});
+    }
   } else if (e.tipo === "MODELO") {
     modelo = (await wa.listarModelos()).find((m) => m.nome === e.nome) ?? null;
     if (!modelo) throw new Error("Esse modelo não está aprovado na Meta.");
@@ -537,6 +542,7 @@ export async function transferir(s: Sessao, conversaId: string, paraId: string |
 export async function mudarSetor(s: Sessao, conversaId: string, setor: Setor | null) {
   await gerivel(s, conversaId);
   await prisma.conversa.update({ where: { id: conversaId }, data: { setor, setorManual: !!setor } });
+  await auditar(s.id, "mudou_setor", conversaId, { setor });
   return avisarConversa(conversaId);
 }
 
@@ -544,6 +550,7 @@ export async function resolver(s: Sessao, conversaId: string, resolvida: boolean
   const c = await gerivel(s, conversaId);
   await prisma.conversa.update({ where: { id: conversaId }, data: { status: resolvida ? "RESOLVIDA" : "ABERTA" } });
   if (resolvida) await notaDoSistema(conversaId, `${s.nome} marcou como resolvida`, c.responsavelId, c.setor);
+  await auditar(s.id, resolvida ? "resolveu_conversa" : "reabriu_conversa", conversaId);
   return avisarConversa(conversaId);
 }
 

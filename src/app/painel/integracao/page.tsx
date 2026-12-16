@@ -30,6 +30,7 @@ export default async function PaginaIntegracao() {
     prisma.atendimento.count(),
     prisma.plano.count({ where: { status: "ativo" } }),
   ]);
+  const ultimaFicha = (await prisma.configuracao.findUnique({ where: { chave: "ponte_ficha_ultima" } }).catch(() => null))?.valor as { quando: string; ok: boolean; motivo: string | null } | undefined;
   const responde = status?.ok === true;
   const erroPonte = status && !status.ok && "erro" in status ? status.erro : null;
 
@@ -71,6 +72,14 @@ export default async function PaginaIntegracao() {
           <BotaoSincronizar pronta={pronta} />
         </div>
       </div>
+
+      <section className="cartao mt-5 p-5">
+        <h2 className="text-[17px] font-semibold text-carvao-900">🔐 Ficha no VittaMed já logada</h2>
+        <p className="mt-1 text-[14px] text-carvao-600">Quem toca em Ficha entra no VittaMed sem passar pelo login, desde que tenha conta ativa lá com o MESMO e-mail daqui. O VittaMed precisa estar com a entrada pela ponte publicada.</p>
+        <p className={`mt-2 rounded-xl px-3 py-2 text-[13px] ${ultimaFicha ? (ultimaFicha.ok ? "bg-emerald-500/10 text-emerald-800" : "bg-rose-500/10 text-rose-700") : "bg-preenche text-carvao-500"}`} data-testid="ficha-ultima">
+          {ultimaFicha ? `Última tentativa ${rotuloDia(ultimaFicha.quando)} às ${hora(ultimaFicha.quando)}: ${ultimaFicha.ok ? "entrou logado ✅" : `não deu · ${ultimaFicha.motivo ?? "sem detalhe"}`}` : "Ninguém abriu uma ficha ainda."}
+        </p>
+      </section>
 
       <section className="cartao mt-5 p-5">
         <h2 className="text-[17px] font-semibold text-carvao-900">Como ligar a ponte</h2>
