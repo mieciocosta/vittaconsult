@@ -24,7 +24,12 @@ async function contaPeloVittamed(login: string, senha: string): Promise<{ id: st
     if (!r.configurado) return { erro: "A entrada pelo CPF usa a ponte com o VittaMed, que ainda não está configurada. Entre com o e-mail e a senha daqui." };
     if (/429/.test(r.erro)) return { erro: "Muitas tentativas. Tente de novo em alguns minutos." };
     if (/403/.test(r.erro)) return { erro: "O acesso desta conta no VittaMed está desligado." };
-    if (/401/.test(r.erro)) return { erro: /token/i.test(r.erro) ? "A chave da ponte com o VittaMed não confere (INTEGRACAO_TOKEN diferente nos dois Railways)." : "CPF ou senha inválidos no VittaMed. Digite o CPF exatamente como entra lá." };
+    if (/401/.test(r.erro)) {
+      if (/token/i.test(r.erro)) return { erro: "A chave da ponte com o VittaMed não confere (INTEGRACAO_TOKEN diferente nos dois Railways)." };
+      if (/"motivo":"conta"/.test(r.erro)) return { erro: "O VittaMed não achou conta com esse CPF. Confira em Usuários, no VittaMed, como o CPF está gravado, ou entre aqui com o e-mail." };
+      if (/"motivo":"senha"/.test(r.erro)) return { erro: "O VittaMed achou a conta, mas a senha não confere com a de lá." };
+      return { erro: "CPF ou senha inválidos no VittaMed. Digite o CPF exatamente como entra lá." };
+    }
     if (/400/.test(r.erro)) return { erro: "O VittaMed não aceitou esse login: digite o CPF exatamente como entra lá." };
     return { erro: "Não consegui conferir no VittaMed agora. Tente de novo ou entre com o e-mail e a senha daqui." };
   }

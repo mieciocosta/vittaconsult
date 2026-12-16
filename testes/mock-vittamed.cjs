@@ -64,7 +64,8 @@ http
         if (l === "12345678909" && senha === "Senha-Vittamed-Ficticia-1") return json(200, { ok: true, usuario: { id: 1, nome: "Miecio Teste", email: null, cpf: "12345678909", perfil: "admin" } });
         if (l === "1234567890" && senha === "Senha-Vittamed-Ficticia-3") return json(200, { ok: true, usuario: { id: 7, nome: "Dez Digitos Teste", email: null, cpf: "1234567890", perfil: "recepcao" } });
         if (l === "98765432100" && senha === "Senha-Vittamed-Ficticia-2") return json(200, { ok: true, usuario: { id: 9, nome: "Jesseca Teste", email: null, cpf: "98765432100", perfil: "recepcao" } });
-        return json(401, { erro: "CPF ou senha inválidos." });
+        if (l === "12345678909" || l === "98765432100" || l === "1234567890") return json(401, { erro: "Senha não confere com a do VittaMed.", motivo: "senha" });
+        return json(401, { erro: "Não há conta no VittaMed com este CPF/e-mail.", motivo: "conta" });
       });
     }
     if (u.pathname === "/api/integracao/acesso" && req.method === "POST") {

@@ -341,7 +341,13 @@ async function entrar(page) {
     await page.fill("#senha", "senha-errada");
     await page.click("button[type=submit]");
     await page.waitForTimeout(2500);
-    confere(/CPF ou senha inválidos/.test(await page.locator("form").innerText()), "CPF com senha errada no VittaMed: recusado");
+    confere(/senha não confere/.test(await page.locator("form").innerText()), "CPF certo e senha errada: a tela diz que foi a senha");
+    await page.fill("#email", "111.222.333-44");
+    await page.fill("#senha", "qualquer-coisa");
+    await page.click("button[type=submit]");
+    await page.waitForTimeout(2500);
+    confere(/não achou conta com esse CPF/.test(await page.locator("form").innerText()), "CPF que não existe lá: a tela diz que foi a conta");
+    await page.fill("#email", "123.456.789-09");
     await page.fill("#senha", "Senha-Vittamed-Ficticia-1");
     await page.click("button[type=submit]");
     await page.waitForURL(/\/painel\/conversas/, { timeout: 20000 });
