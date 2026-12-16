@@ -73,10 +73,16 @@ export async function novaProvisoria(id: string): Promise<EstadoEquipe> {
   return { ok: `Senha provisória nova pra ${u.nome}. A antiga deixou de valer agora.`, provisoria, nome: u.nome, email: u.email };
 }
 
-export async function mudarCadastro(id: string, dados: { papel?: Papel; setores?: Setor[] }) {
+export async function mudarCadastro(id: string, dados: { papel?: Papel; setores?: Setor[]; emailVittamed?: string | null }) {
+  if (dados.emailVittamed !== undefined) {
+    const e = String(dados.emailVittamed ?? "").trim().toLowerCase();
+    if (e && !/^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e)) return { erro: "E-mail do VittaMed inválido." };
+    dados = { ...dados, emailVittamed: e || null };
+  }
   const s = await direcao();
   if (id === s.id && dados.papel && dados.papel !== "MASTER") return; // a direcao nao se rebaixa por engano
   await prisma.usuario.update({ where: { id }, data: dados });
-  await auditar(s.id, "mudou_cadastro", id, dados);
+  await auditar(s.id, "mudou_cadastro", id, { ...dados, emailVittamed: dados.emailVittamed === undefined ? undefined : !!dados.emailVittamed });
   revalidatePath("/painel/equipe");
+  return {};
 }

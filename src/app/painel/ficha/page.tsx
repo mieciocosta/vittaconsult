@@ -19,7 +19,7 @@ export default async function PaginaFicha({ searchParams }: { searchParams: Prom
         <h1 className="mt-1 text-[24px] font-bold tracking-[-0.02em] text-carvao-900">Não consegui entrar já logado no VittaMed</h1>
         <p className="mt-2 text-[14px] text-carvao-700">
           {semConta
-            ? <>O VittaMed não tem uma conta ativa com o seu e-mail (<b>{s.email}</b>). Pra entrada automática funcionar, o cadastro de lá precisa ter exatamente este e-mail: a direção acerta em Equipe, no VittaMed.</>
+            ? <>O VittaMed não tem uma conta ativa com o e-mail usado (<b>{s.email}</b>). Dois jeitos de resolver: a direção põe este e-mail na sua conta do VittaMed (Usuários, lá), ou escreve aqui em <b>Equipe → 🩺 E-mail no VittaMed</b> o e-mail que a sua conta de lá já tem.</>
             : token
               ? <>O VittaMed recusou a chave da ponte. A variável <code className="rounded bg-preenche px-1">INTEGRACAO_TOKEN</code> precisa ser a MESMA nos dois projetos do Railway.</>
               : <>O VittaMed respondeu: <b>{m || "sem detalhe"}</b>.</>}

@@ -12,7 +12,7 @@ export default async function PaginaEquipe() {
   if (!podeAdministrar(s.papel)) notFound();
   const equipe = await prisma.usuario.findMany({
     orderBy: [{ ativo: "desc" }, { nome: "asc" }],
-    select: { id: true, nome: true, email: true, papel: true, setores: true, cor: true, ativo: true, senhaTrocadaEm: true, criadoEm: true, _count: { select: { conversas: true } } },
+    select: { id: true, nome: true, email: true, papel: true, setores: true, cor: true, ativo: true, senhaTrocadaEm: true, emailVittamed: true, criadoEm: true, _count: { select: { conversas: true } } },
   });
   return (
     <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pb-[calc(120px+env(safe-area-inset-bottom,0px))] pt-5 lg:px-7 lg:pb-12">

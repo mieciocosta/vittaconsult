@@ -3,6 +3,7 @@ import { sessaoLiberada } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { linkFichaVittamed, pedirAcesso, pontePronta } from "@/lib/vittamed";
 import { auditar } from "@/lib/auditoria";
+import { urlPublica } from "@/lib/url-publica";
 
 export const dynamic = "force-dynamic";
 
@@ -15,16 +16,19 @@ export const dynamic = "force-dynamic";
    /painel/ficha com o MOTIVO e o link comum, pra direção saber o que acertar. */
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const s = await sessaoLiberada();
-  const origem = new URL(req.url).origin;
+  const origem = urlPublica(req); // nunca o endereço interno do Railway (0.0.0.0:8080)
   if (!s) return NextResponse.redirect(new URL("/login", origem));
   const { id } = await ctx.params;
   const p = await prisma.paciente.findUnique({ where: { id }, select: { externoId: true } });
   if (!p?.externoId) return NextResponse.json({ erro: "Este paciente não veio do VittaMed." }, { status: 404 });
   const comum = linkFichaVittamed(p.externoId);
   if (!comum || !pontePronta()) return NextResponse.json({ erro: "A ponte com o VittaMed não está configurada." }, { status: 503 });
-  const r = await pedirAcesso(s.email, `/pacientes/${p.externoId}`);
+  // a conta no VittaMed pode ter outro e-mail: a direção liga as duas em Equipe ("E-mail no VittaMed")
+  const eu = await prisma.usuario.findUnique({ where: { id: s.id }, select: { emailVittamed: true } });
+  const emailLa = (eu?.emailVittamed ?? "").trim().toLowerCase() || s.email;
+  const r = await pedirAcesso(emailLa, `/pacientes/${p.externoId}`);
   const motivo = r.ok ? null : "erro" in r ? r.erro : r.aviso;
-  await auditar(s.id, "abriu_ficha_vittamed", id, { logado: r.ok, motivo });
+  await auditar(s.id, "abriu_ficha_vittamed", id, { logado: r.ok, motivo, outroEmail: emailLa !== s.email });
   await prisma.configuracao.upsert({ where: { chave: "ponte_ficha_ultima" }, create: { chave: "ponte_ficha_ultima", valor: { quando: new Date().toISOString(), ok: r.ok, motivo } }, update: { valor: { quando: new Date().toISOString(), ok: r.ok, motivo } } }).catch(() => null);
   if (r.ok) return NextResponse.redirect(r.dados.url, 302);
   const u = new URL("/painel/ficha", origem);

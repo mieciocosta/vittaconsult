@@ -73,6 +73,8 @@ model Usuario {
   ativo          Boolean   @default(true)
   /// vazio = ainda com a senha provisoria: cria a propria antes de ver qualquer dado
   senhaTrocadaEm DateTime?
+  /// e-mail da conta dela no VittaMed, quando é outro (a ficha abre logada por ele)
+  emailVittamed  String?
   criadoEm       DateTime  @default(now())
 
   conversas Conversa[] @relation("responsavel")

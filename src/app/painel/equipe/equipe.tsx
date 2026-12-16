@@ -5,7 +5,7 @@ import { Avatar } from "@/components/ui";
 import { avisar } from "@/components/ilha";
 import { criarMembro, alternarAtivo, novaProvisoria, mudarCadastro, type EstadoEquipe } from "@/app/actions/equipe";
 
-type Membro = { id: string; nome: string; email: string; papel: string; setores: string[]; cor: string; ativo: boolean; senhaTrocada: boolean; conversas: number };
+type Membro = { id: string; nome: string; email: string; emailVittamed?: string | null; papel: string; setores: string[]; cor: string; ativo: boolean; senhaTrocada: boolean; conversas: number };
 const PAPEIS: Record<string, string> = { MASTER: "Direção", GESTAO: "Gestão", SUPERVISAO: "Supervisão do setor", ATENDENTE: "Atendente" };
 const CORES = ["#0a9ea8", "#5856d6", "#ff2d55", "#ff9500", "#34c759", "#007aff", "#af52de", "#a2845e"];
 
@@ -37,6 +37,16 @@ export default function Equipe({ euId, equipe }: { euId: string; equipe: Membro[
             <div className="min-w-[180px] flex-1">
               <p className="text-[15px] font-semibold text-carvao-900">{u.nome} {u.id === euId ? <span className="text-[12px] font-normal text-carvao-400">(você)</span> : null}</p>
               <p className="text-[12px] text-carvao-500">{u.email} · {u.conversas} na carteira · {u.senhaTrocada ? "senha própria" : "⏳ ainda com a provisória"}</p>
+              {/* a ficha abre logada no VittaMed pela conta de LÁ: quando o e-mail de lá é outro, a direção liga aqui (16/12) */}
+              <label className="mt-1 flex items-center gap-1.5 text-[12px] text-carvao-500">
+                <span className="shrink-0">🩺 E-mail no VittaMed:</span>
+                <input
+                  type="text" inputMode="email" defaultValue={u.emailVittamed ?? ""} placeholder={`o mesmo (${u.email})`} disabled={!u.ativo}
+                  data-testid={`email-vittamed-${u.id}`}
+                  className="campo w-full max-w-[280px] px-2 py-1 text-[12px]"
+                  onBlur={(e) => { const v = e.target.value.trim(); if (v === (u.emailVittamed ?? "")) return; iniciar(async () => { const r = await mudarCadastro(u.id, { emailVittamed: v }); if (r && "erro" in r && r.erro) { avisar(r.erro); return; } avisar(v ? `A ficha de ${u.nome.split(" ")[0]} abre logada por ${v}` : "Volta a usar o mesmo e-mail daqui"); }); }}
+                />
+              </label>
             </div>
             <select
               value={u.papel}

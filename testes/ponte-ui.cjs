@@ -301,7 +301,36 @@ async function entrar(page) {
     const bil = await (await fetch(`${MOCK}/__chamadas`)).json();
     confere(bil.bilhetes.length === 1 && bil.bilhetes[0].email === "miecio@vittalissaude.com.br" && bil.bilhetes[0].destino === "/pacientes/502", "o bilhete foi pedido pelo servidor com o e-mail da direção");
     await aba.close();
-    // sem conta la com o e-mail: a tela do motivo, nunca o login mudo (simulado trocando o e-mail da direcao)
+    // 🩺 E-mail no VittaMed (16/12): a conta de la pode ter OUTRO e-mail; a direcao liga as duas em Equipe
+    await page.goto(`${BASE}/painel/equipe`, { waitUntil: "load" });
+    const campoEmail = page.locator("[data-testid^=email-vittamed-]").first();
+    await campoEmail.fill("dr.miecio@exemplo.com.br");
+    await campoEmail.blur();
+    await page.waitForTimeout(1200);
+    await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
+    const [aba2] = await Promise.all([ctx.waitForEvent("page"), page.locator("a:has-text('Ficha ↗')").first().click()]);
+    await aba2.waitForLoadState("load");
+    const bil2 = await (await fetch(`${MOCK}/__chamadas`)).json();
+    confere((await aba2.locator("#ficha").count()) === 1 && bil2.bilhetes.at(-1).email === "dr.miecio@exemplo.com.br", "com 'E-mail no VittaMed' preenchido, o bilhete vai com o e-mail da conta de lá");
+    await aba2.close();
+    // sem conta la com esse e-mail: a tela do MOTIVO no endereco publico, nunca o login mudo
+    await page.goto(`${BASE}/painel/equipe`, { waitUntil: "load" });
+    await page.locator("[data-testid^=email-vittamed-]").first().fill("semconta@exemplo.com.br");
+    await page.locator("[data-testid^=email-vittamed-]").first().blur();
+    await page.waitForTimeout(1200);
+    await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
+    const [aba3] = await Promise.all([ctx.waitForEvent("page"), page.locator("a:has-text('Ficha ↗')").first().click()]);
+    await aba3.waitForLoadState("load");
+    confere(/\/painel\/ficha\?m=/.test(aba3.url()) && !/0\.0\.0\.0/.test(aba3.url()) && (await aba3.locator("[data-testid=ficha-erro]").count()) === 1 && /E-mail no VittaMed/.test(await aba3.locator("[data-testid=ficha-erro]").innerText()), "sem conta lá: a tela do motivo (no endereço público) explica os dois jeitos de acertar");
+    await aba3.close();
+    await page.goto(`${BASE}/painel/equipe`, { waitUntil: "load" });
+    await page.locator("[data-testid^=email-vittamed-]").first().fill("");
+    await page.locator("[data-testid^=email-vittamed-]").first().blur();
+    await page.waitForTimeout(1200);
+    await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
+    const [aba4] = await Promise.all([ctx.waitForEvent("page"), page.locator("a:has-text('Ficha ↗')").first().click()]);
+    await aba4.waitForLoadState("load");
+    await aba4.close();
     await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });
     confere(/entrou logado ✅/.test(await page.locator("[data-testid=ficha-ultima]").innerText()), "Integração mostra a última entrada logada");
     const r = await (await fetch(`${MOCK}/__chamadas`)).json();
