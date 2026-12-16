@@ -12,7 +12,7 @@
  *
  *   BASE=http://localhost:3077 FOTOS=/tmp/fotos node testes/ux-ui.cjs
  * Banco com a conta da direção já com a senha do teste (roda depois do chat-ui ou do ponte-ui A),
- * ou banco novo: entra com a provisória e cria a senha na hora.
+ * ou banco novo: entra com a provisória e cria a senha na hora. Outra senha = SENHA=... no ambiente.
  */
 const { chromium } = require("playwright");
 const fs = require("node:fs");
@@ -31,7 +31,8 @@ const LARGURAS = [
 async function entrar(page) {
   await page.goto(`${BASE}/login`, { waitUntil: "load" });
   await page.fill("#email", "miecio");
-  await page.fill("#senha", "vittalis123");
+  // SENHA=... quando a base já tem outra senha (depois da rodada B, que define uma na Equipe)
+  await page.fill("#senha", process.env.SENHA || "vittalis123");
   await page.click("button[type=submit]");
   await page.waitForURL(/trocar-senha|painel/, { timeout: 8000 }).catch(async () => {
     await page.fill("#senha", SENHA_NOVA);
