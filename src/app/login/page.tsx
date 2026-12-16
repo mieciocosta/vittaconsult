@@ -61,7 +61,7 @@ export default async function PaginaLogin() {
           </div>
           <div className="mb-6 hidden lg:block">
             <h1 className="text-[30px] font-bold tracking-[-0.025em] text-carvao-900">Entrar</h1>
-            <p className="mt-1 text-[15px] text-carvao-500">Use o seu e-mail da Vittalis.</p>
+            <p className="mt-1 text-[15px] text-carvao-500">O CPF e a senha do VittaMed, ou o seu e-mail da Vittalis.</p>
           </div>
           <h1 className="sr-only lg:hidden">Entrar no VittaConsult</h1>
           <div className="cartao p-6">

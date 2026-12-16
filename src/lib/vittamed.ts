@@ -89,4 +89,7 @@ export const listarPlanos = () => chamar<{ itens: PlanoVittamed[] }>("/api/integ
  * ve o token da ponte; recebe so a URL de entrada. Sem conta la = `erro`.
  */
 /** Pede o bilhete de entrada com o MESMO login da tela do VittaMed: CPF (só dígitos) ou e-mail. `email` vai junto pra um VittaMed antigo que só conhece o e-mail. */
+export type ContaVittamed = { id: number; nome: string; email: string | null; cpf: string | null; perfil: string | null };
+/** Confere CPF (ou e-mail) e senha NO VittaMed: a senha vai pra lá e volta só sim/não com a conta. Nunca é guardada aqui. */
+export const conferirAcesso = (login: string, senha: string) => chamar<{ ok: boolean; usuario: ContaVittamed }>("/api/integracao/conferir-acesso", { login, senha, origem: "vittaconsult" });
 export const pedirAcesso = (login: string, destino: string) => chamar<{ url: string; valida_s: number }>("/api/integracao/acesso", { login, email: login.includes("@") ? login : undefined, destino, origem: "vittaconsult" });

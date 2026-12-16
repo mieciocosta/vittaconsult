@@ -333,6 +333,33 @@ async function entrar(page) {
     await aba4.close();
     await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });
     confere(/entrou logado ✅/.test(await page.locator("[data-testid=ficha-ultima]").innerText()), "Integração mostra a última entrada logada");
+    // 🔑 Entrar pelo CPF com a MESMA senha do VittaMed (conferida la pela ponte); a direcao de la casa com a MASTER daqui
+    await page.click("button[aria-label='Sair']");
+    await page.waitForURL(/\/login/, { timeout: 20000 });
+    await page.fill("#email", "123.456.789-09");
+    confere(/mesma senha do VittaMed/.test(await page.locator("#dica-usuario").innerText()), "digitou CPF: a dica diz que vale a senha do VittaMed");
+    await page.fill("#senha", "senha-errada");
+    await page.click("button[type=submit]");
+    await page.waitForTimeout(2500);
+    confere(/CPF ou senha inválidos/.test(await page.locator("form").innerText()), "CPF com senha errada no VittaMed: recusado");
+    await page.fill("#senha", "Senha-Vittamed-Ficticia-1");
+    await page.click("button[type=submit]");
+    await page.waitForURL(/\/painel\/conversas/, { timeout: 20000 });
+    confere(/\/painel\/conversas/.test(page.url()), "CPF + senha do VittaMed: entrou direto nas Conversas");
+    await page.goto(`${BASE}/painel/equipe`, { waitUntil: "load" });
+    confere((await page.locator("[data-testid^=email-vittamed-]").first().inputValue()) === "12345678909", "a conta MASTER daqui ficou ligada ao CPF sozinha");
+    await page.click("button[aria-label='Sair']");
+    await page.waitForURL(/\/login/, { timeout: 20000 });
+    await page.fill("#email", "987.654.321-00");
+    await page.fill("#senha", "Senha-Vittamed-Ficticia-2");
+    await page.click("button[type=submit]");
+    await page.waitForTimeout(2500);
+    confere(/acesso aqui ainda não existe/.test(await page.locator("form").innerText()), "conta do VittaMed sem acesso aqui: explica que a direção cria em Equipe");
+    await page.fill("#email", "miecio");
+    await page.fill("#senha", SENHA_NOVA);
+    await page.click("button[type=submit]");
+    await page.waitForURL(/\/painel/, { timeout: 20000 });
+    await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });
     const r = await (await fetch(`${MOCK}/__chamadas`)).json();
     confere(r.chamadas >= 6, `o servidor chamou o mock (${r.chamadas} chamadas), nunca o navegador`);
   }

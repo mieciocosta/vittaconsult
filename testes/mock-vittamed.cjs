@@ -54,6 +54,18 @@ http
     }
     if (req.headers["x-integracao-token"] !== TOKEN) return json(401, { erro: "token inválido" });
     chamadas++;
+    // conferir CPF/e-mail + senha (a entrada do VittaConsult pela senha do VittaMed); conta FICTICIA de teste
+    if (u.pathname === "/api/integracao/conferir-acesso" && req.method === "POST") {
+      let corpo = ""; req.on("data", (c) => (corpo += c));
+      return req.on("end", () => {
+        chamadas++;
+        const { login, senha } = JSON.parse(corpo || "{}");
+        const l = String(login || "").toLowerCase();
+        if (l === "12345678909" && senha === "Senha-Vittamed-Ficticia-1") return json(200, { ok: true, usuario: { id: 1, nome: "Miecio Teste", email: null, cpf: "12345678909", perfil: "admin" } });
+        if (l === "98765432100" && senha === "Senha-Vittamed-Ficticia-2") return json(200, { ok: true, usuario: { id: 9, nome: "Jesseca Teste", email: null, cpf: "98765432100", perfil: "recepcao" } });
+        return json(401, { erro: "CPF ou senha inválidos." });
+      });
+    }
     if (u.pathname === "/api/integracao/acesso" && req.method === "POST") {
       let corpo = "";
       req.on("data", (c) => (corpo += c));

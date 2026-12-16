@@ -30,7 +30,7 @@ export default function FormularioLogin() {
     <form action={acao} className="space-y-4">
       <div>
         <label htmlFor="email" className="mb-1.5 block text-[13px] font-medium text-carvao-700">
-          E-mail
+          CPF ou e-mail
         </label>
         {/* type=text: o "email" do navegador barrava o envio com um balao em
             ingles quando a pessoa digitava o CPF ou so o nome. */}
@@ -38,7 +38,7 @@ export default function FormularioLogin() {
           id="email"
           name="email"
           type="text"
-          inputMode="email"
+          inputMode="text"
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
@@ -47,11 +47,11 @@ export default function FormularioLogin() {
           value={usuario}
           onChange={(e) => setUsuario(e.target.value)}
           className="campo"
-          placeholder="nome@vittalissaude.com.br"
+          placeholder="CPF (como no VittaMed) ou nome@vittalissaude.com.br"
           aria-describedby="dica-usuario"
         />
-        <p id="dica-usuario" className={`mt-1.5 text-[12px] leading-snug ${pareceCpf ? "font-semibold text-amber-600" : "text-carvao-400"}`}>
-          {pareceCpf ? "Aqui é o e-mail da Vittalis, não o CPF." : "Pode ser só o nome antes do @."}
+        <p id="dica-usuario" className={`mt-1.5 text-[12px] leading-snug ${pareceCpf ? "font-semibold text-vitta-600" : "text-carvao-400"}`}>
+          {pareceCpf ? "Com o CPF, vale a mesma senha do VittaMed." : "O CPF e a senha do VittaMed, ou só o nome antes do @."}
         </p>
       </div>
 
