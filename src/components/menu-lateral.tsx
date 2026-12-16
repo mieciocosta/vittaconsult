@@ -12,19 +12,19 @@ import Marca from "./marca";
 type Item = { href: string; rotulo: string; icone: NomeIcone; cor: string };
 
 /* Cada tela com o seu quadradinho colorido, como nos Ajustes do iPhone. */
-const CONVERSAS: Item = { href: "/painel/conversas", rotulo: "Conversas", icone: "conversa", cor: "from-[#4cd964] to-[#28a745]" };
-const EQUIPE: Item = { href: "/painel/equipe", rotulo: "Equipe", icone: "equipe", cor: "from-[#46e0e6] to-[#0a9ea8]" };
-const RESPOSTAS: Item = { href: "/painel/respostas", rotulo: "Respostas prontas", icone: "nota", cor: "from-[#ffb340] to-[#ff8a00]" };
-const POTENCIAIS: Item = { href: "/painel/potenciais", rotulo: "Clientes em Potencial", icone: "grafico", cor: "from-[#ffb340] to-[#ff6a00]" };
-const PACIENTES: Item = { href: "/painel/pacientes", rotulo: "Pacientes", icone: "familia", cor: "from-[#ff7a9e] to-[#e0366c]" };
-const CONEXAO: Item = { href: "/painel/conexao", rotulo: "WhatsApp", icone: "whatsapp", cor: "from-[#7d7bff] to-[#5856d6]" };
-const ANUNCIOS: Item = { href: "/painel/anuncios", rotulo: "Anúncios vs Leads", icone: "grafico", cor: "from-[#ff5e7e] to-[#c2185b]" };
-const AUDITORIA: Item = { href: "/painel/auditoria", rotulo: "Auditoria", icone: "alerta", cor: "from-[#636366] to-[#2c2c2e]" };
-const INTEGRACAO: Item = { href: "/painel/integracao", rotulo: "Integração VittaMed", icone: "plano", cor: "from-[#8e8e93] to-[#636366]" };
+const CONVERSAS: Item = { href: "/painel/conversas", rotulo: "Conversas", icone: "conversa", cor: "from-[#34d399] to-[#059669]" };
+const EQUIPE: Item = { href: "/painel/equipe", rotulo: "Equipe", icone: "equipe", cor: "from-[#2dd4bf] to-[#0a9ea8]" };
+const RESPOSTAS: Item = { href: "/painel/respostas", rotulo: "Respostas prontas", icone: "nota", cor: "from-[#38bdf8] to-[#0284c7]" };
+const POTENCIAIS: Item = { href: "/painel/potenciais", rotulo: "Clientes em Potencial", icone: "grafico", cor: "from-[#fbbf24] to-[#f59e0b]" };
+const PACIENTES: Item = { href: "/painel/pacientes", rotulo: "Pacientes", icone: "familia", cor: "from-[#fb7185] to-[#e11d48]" };
+const CONEXAO: Item = { href: "/painel/conexao", rotulo: "WhatsApp", icone: "whatsapp", cor: "from-[#4ade80] to-[#16a34a]" };
+const ANUNCIOS: Item = { href: "/painel/anuncios", rotulo: "Anúncios vs Leads", icone: "grafico", cor: "from-[#a78bfa] to-[#7c3aed]" };
+const AUDITORIA: Item = { href: "/painel/auditoria", rotulo: "Auditoria", icone: "alerta", cor: "from-[#94a3b8] to-[#475569]" };
+const INTEGRACAO: Item = { href: "/painel/integracao", rotulo: "Integração VittaMed", icone: "plano", cor: "from-[#818cf8] to-[#4f46e5]" };
 
 function Quadrado({ item }: { item: Item }) {
   return (
-    <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-gradient-to-b ${item.cor} text-white`}>
+    <span className={`vc-quadrado flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] bg-gradient-to-b ${item.cor} text-white`}>
       <Icone nome={item.icone} className="h-[17px] w-[17px]" />
     </span>
   );
@@ -67,7 +67,7 @@ export default function MenuLateral({
         href={item.href}
         aria-current={sel ? "page" : undefined}
         onClick={() => setMaisEm(null)}
-        className={`flex items-center gap-3 rounded-xl px-2.5 py-[7px] text-[15px] font-medium transition duration-200 ease-mola active:scale-[0.98] ${sel ? "bg-botao text-white" : "text-carvao-800 hover:bg-preenche"}`}
+        className={`vc-menu-item flex items-center gap-3 rounded-[14px] px-2.5 py-[8px] text-[15px] font-medium transition duration-200 ease-mola active:scale-[0.98] ${sel ? "bg-botao text-white" : "text-carvao-800 hover:bg-preenche"}`}
       >
         <Quadrado item={item} />
         <span className="flex-1">{item.rotulo}</span>
@@ -77,7 +77,7 @@ export default function MenuLateral({
       </Link>
     );
   };
-  const titulo = (t: string) => <p className="mb-1 mt-5 px-2.5 text-[13px] font-semibold text-carvao-400">{t}</p>;
+  const titulo = (t: string) => <p className="mb-1.5 mt-6 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-carvao-400">{t}</p>;
 
   const lista = (
     <nav className="flex flex-col gap-0.5">
@@ -112,10 +112,12 @@ export default function MenuLateral({
   return (
     <>
       <aside className="sticky top-0 hidden h-dvh w-[16.5rem] shrink-0 flex-col border-r border-separador bg-fundo px-3 pb-4 pt-5 lg:flex">
-        <Link href="/painel/conversas" className="mb-4 block px-2.5">
-          <Image src="/marca/logo-vertical-colorida.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-claro h-auto w-[9.5rem]" />
-          <Image src="/marca/logo-vertical-branco.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-escuro h-auto w-[9.5rem]" />
-          <span className="mt-3 block"><Marca /></span>
+        {/* uma marca só (16/12, o dono: "logo repetido"): o diamante da Vittalis + o letreiro VittaConsult; a logo inteira fica no login */}
+        <Link href="/painel/conversas" className="mb-5 flex items-center gap-3 px-2.5" aria-label="VittaConsult, da Vittalis Saúde">
+          <span className="vc-diamante flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]">
+            <Image src="/marca/icone-branco.png" alt="" width={128} height={128} priority className="h-7 w-7" />
+          </span>
+          <Marca />
         </Link>
         <div className="min-h-0 flex-1 overflow-y-auto pb-4">{lista}</div>
         <div className="mb-2 flex justify-end">

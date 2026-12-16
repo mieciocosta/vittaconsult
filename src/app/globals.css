@@ -643,3 +643,21 @@ nav.vidro { box-shadow: 0 12px 34px -10px rgb(0 0 0 / 0.28), inset 0 0 0 0.5px r
 /* aparecer com mola: telas e folhas */
 @keyframes vc-surge { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
 main > .cartao, main > section, main > ul, main > div > .cartao { animation: vc-surge 0.45s var(--ease-mola) both; }
+
+/* ── MAIS UMA POLIDA (16/12, o dono: "logo repetido", "ainda assim dá uma melhorada", "truncando algumas telas; permitir arrastar as barras") ── */
+/* o diamante da marca no alto do menu */
+.vc-diamante { background-image: linear-gradient(160deg, #22c3cd 0%, #0a9ea8 55%, #0b6f76 100%); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 6px 14px -6px rgb(10 158 168 / 0.6); }
+/* quadradinhos do menu com luz e sombra, como os ícones dos Ajustes */
+.vc-quadrado { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 1px 2px rgb(0 0 0 / 0.12); }
+.vc-menu-item[aria-current="page"] .vc-quadrado { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 0 0 1.5px rgb(255 255 255 / 0.35); }
+/* popover (seletor do som): vidro com fio */
+.vc-popover { background: color-mix(in srgb, var(--color-superficie) 92%, transparent); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); box-shadow: inset 0 1px 0 var(--luz), 0 0 0 1px var(--fio), 0 18px 40px -16px rgb(0 0 0 / 0.35); animation: vc-surge 0.22s var(--ease-mola); }
+/* a alça entre a lista e a conversa */
+.vc-alca { width: 7px; margin: 0 -3px; cursor: col-resize; position: relative; z-index: 5; flex: none; }
+.vc-alca::after { content: ""; position: absolute; left: 3px; top: 50%; height: 44px; width: 3px; margin-top: -22px; border-radius: 3px; background: var(--color-separador); opacity: 0; transition: opacity 0.2s, background-color 0.2s; }
+.vc-alca:hover::after, .vc-alca:active::after { opacity: 1; background: var(--color-vitta-500); }
+/* abas da lista: na coluna estreita ficam só o ícone e o número; o rótulo volta quando há espaço */
+.vc-aba-rotulo { overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 439px) { .vc-lista .vc-aba-rotulo { display: none; } }
+/* a faixa do modo de teste, mais discreta */
+.vc-lista .bg-roxo\/10 { font-weight: 500; }

@@ -1,17 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icone } from "../icones";
 import { Avatar } from "../ui";
 import { avisar } from "../ilha";
 import ConversaAberta from "./conversa";
 import { quandoCurto } from "@/lib/datas";
-import { acordarSom, ligarSom, somLigado, tocarChegada } from "@/lib/som";
+import { acordarSom, escolherTom, ligarSom, ouvirTom, somLigado, tocarChegada, tomEscolhido, TONS, type Tom } from "@/lib/som";
 
 const ouvintesSom = new Set<() => void>();
 const assinarSom = (f: () => void) => { ouvintesSom.add(f); return () => { ouvintesSom.delete(f); }; };
 const avisarSom = () => ouvintesSom.forEach((f) => f());
+const LARGURA_PADRAO = 460;
+const LARGURA_MIN = 300;
+const LARGURA_MAX = 640;
+const ouvintesLargura = new Set<() => void>();
+const assinarLargura = (f: () => void) => { ouvintesLargura.add(f); return () => { ouvintesLargura.delete(f); }; };
+const lerLargura = () => { const v = Number(localStorage.getItem("vc_lista_w")); return v >= LARGURA_MIN && v <= LARGURA_MAX ? v : LARGURA_PADRAO; };
+const gravarLargura = (v: number) => { localStorage.setItem("vc_lista_w", String(v)); ouvintesLargura.forEach((f) => f()); };
 import { pedir, ROTULO_SETOR, type Caixa, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
 
 /**
@@ -36,6 +43,23 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
   const [ligado, setLigado] = useState(true);
   // a escolha do som vem do aparelho; `useSyncExternalStore` le sem setState em efeito (regra do React 19)
   const som = useSyncExternalStore(assinarSom, somLigado, () => true);
+  const tom = useSyncExternalStore(assinarSom, tomEscolhido, () => "suave" as Tom);
+  const [escolhendoSom, setEscolhendoSom] = useState(false);
+  // a largura da coluna da lista: a pessoa arrasta a barra entre a lista e a conversa (só no computador)
+  const larguraLista = useSyncExternalStore(assinarLargura, lerLargura, () => LARGURA_PADRAO);
+  const arrastar = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const x0 = e.clientX;
+    const w0 = larguraLista;
+    const alvo = e.currentTarget;
+    alvo.setPointerCapture(e.pointerId);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    const mover = (ev: PointerEvent) => gravarLargura(Math.round(Math.min(LARGURA_MAX, Math.max(LARGURA_MIN, w0 + ev.clientX - x0))));
+    const soltar = () => { document.body.style.cursor = ""; document.body.style.userSelect = ""; window.removeEventListener("pointermove", mover); window.removeEventListener("pointerup", soltar); };
+    window.addEventListener("pointermove", mover);
+    window.addEventListener("pointerup", soltar);
+  };
   const naoVistas = useRef(0);
   useEffect(() => {
     // o navegador so toca depois de um gesto: o 1o toque na pagina acorda o audio
@@ -198,13 +222,33 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
   return (
     <div className="flex h-dvh min-h-0 w-full">
       {/* lista */}
-      <aside className={`flex w-full min-w-0 flex-col border-r border-separador bg-fundo lg:w-[380px] lg:shrink-0 ${abertaId ? "hidden lg:flex" : "flex"}`}>
+      <aside style={{ "--lista-w": `${larguraLista}px` } as React.CSSProperties} className={`vc-lista @container flex w-full min-w-0 flex-col border-r border-separador bg-fundo lg:w-[var(--lista-w)] lg:shrink-0 ${abertaId ? "hidden lg:flex" : "flex"}`}>
         <div className="px-4 pb-2 pt-[calc(12px+env(safe-area-inset-top,0px))]">
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-[28px] font-bold tracking-[-0.025em] text-carvao-900">Conversas</h1>
-            <button type="button" onClick={() => { const v = !som; ligarSom(v); avisarSom(); if (v) { acordarSom(); setTimeout(tocarChegada, 60); } }} aria-pressed={som} aria-label={som ? "Som de mensagem ligado" : "Som de mensagem desligado"} title={som ? "Som de mensagem nova: ligado" : "Som de mensagem nova: desligado"} className={`flex h-7 w-7 items-center justify-center rounded-full text-[13px] transition active:scale-90 ${som ? "bg-vitta-50 text-vitta-700" : "bg-preenche text-carvao-400"}`}>
-              {som ? "🔔" : "🔕"}
-            </button>
+            <div className="relative">
+              <button type="button" onClick={() => { acordarSom(); setEscolhendoSom((v) => !v); }} aria-pressed={som} aria-haspopup="menu" aria-expanded={escolhendoSom} aria-label={som ? "Som de mensagem ligado" : "Som de mensagem desligado"} title={som ? `Som de mensagem nova: ${TONS.find((t) => t.k === tom)?.nome ?? "ligado"}` : "Som de mensagem nova: desligado"} className={`flex h-7 w-7 items-center justify-center rounded-full text-[13px] transition active:scale-90 ${som ? "bg-vitta-50 text-vitta-700" : "bg-preenche text-carvao-400"}`}>
+                {som ? "🔔" : "🔕"}
+              </button>
+              {escolhendoSom ? (
+                <>
+                  <button type="button" className="fixed inset-0 z-20 cursor-default" aria-label="Fechar" onClick={() => setEscolhendoSom(false)} />
+                  <div role="menu" className="vc-popover absolute left-0 top-9 z-30 w-[230px] rounded-2xl p-1.5" data-testid="menu-som">
+                    <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-carvao-400">Som de mensagem nova</p>
+                    {TONS.map((t) => (
+                      <button key={t.k} type="button" role="menuitemradio" aria-checked={som && tom === t.k} onClick={() => { escolherTom(t.k); ligarSom(true); avisarSom(); ouvirTom(t.k); }} className={`flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left transition active:scale-[0.98] ${som && tom === t.k ? "bg-vitta-500/12 text-vitta-700" : "text-carvao-800 hover:bg-preenche"}`}>
+                        <span className="w-4 text-[13px]">{som && tom === t.k ? "✓" : ""}</span>
+                        <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold">{t.nome}</span><span className="block text-[11px] text-carvao-500">{t.dica}</span></span>
+                        <span className="text-[12px] text-carvao-400" aria-hidden>▶</span>
+                      </button>
+                    ))}
+                    <button type="button" role="menuitemradio" aria-checked={!som} onClick={() => { ligarSom(false); avisarSom(); setEscolhendoSom(false); }} className={`mt-0.5 flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[14px] font-semibold transition active:scale-[0.98] ${!som ? "bg-preenche text-carvao-900" : "text-carvao-600 hover:bg-preenche"}`}>
+                      <span className="w-4 text-[13px]">{!som ? "✓" : ""}</span>🔕 Sem som
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </div>
             <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${ligado ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700"}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${ligado ? "bg-emerald-500" : "bg-amber-500"}`} />
               {ligado ? "ao vivo" : "reconectando"}
@@ -216,10 +260,10 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, VC-0001 ou telefone" className="w-full bg-transparent text-[15px] text-carvao-900 outline-none placeholder:text-carvao-400" />
             {busca ? <button type="button" onClick={() => setBusca("")} aria-label="Limpar"><Icone nome="fechar" className="h-4 w-4 text-carvao-400" /></button> : null}
           </label>
-          <div className="vc-seg mt-3 flex gap-0.5 overflow-x-auto [scrollbar-width:none]">
+          <div className="vc-seg mt-3 flex gap-0.5">
             {abas.map((a) => (
-              <button key={a.k} type="button" onClick={() => setCaixa(a.k)} aria-pressed={caixa === a.k} className={`flex shrink-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-[13px] font-semibold ${caixa === a.k ? "" : "text-carvao-600"}`}>
-                {a.r}
+              <button key={a.k} type="button" onClick={() => setCaixa(a.k)} aria-pressed={caixa === a.k} title={a.r.replace(/^\S+\s/, "")} className={`flex min-w-0 flex-auto items-center justify-center gap-1.5 whitespace-nowrap px-2 py-1.5 text-[12.5px] font-semibold ${caixa === a.k ? "" : "text-carvao-600"}`}>
+                <span className="vc-aba-icone">{a.r.split(" ")[0]}</span><span className="vc-aba-rotulo">{a.r.replace(/^\S+\s/, "")}</span>
                 {a.n ? <span className={`rounded-full px-1.5 text-[11px] ${caixa === a.k ? "bg-vitta-500/15 text-vitta-700" : "bg-carvao-900/10"}`}>{a.n}</span> : null}
               </button>
             ))}
@@ -240,6 +284,8 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
         </div>
       </aside>
 
+      {/* a barra que a pessoa arrasta pra alargar ou estreitar a lista (computador) */}
+      <div role="separator" aria-orientation="vertical" aria-label="Arraste pra mudar a largura da lista" title="Arraste pra mudar a largura da lista" onPointerDown={arrastar} onDoubleClick={() => gravarLargura(LARGURA_PADRAO)} className="vc-alca hidden lg:block" data-testid="alca-lista" />
       {/* conversa */}
       <div className={`min-w-0 flex-1 ${abertaId ? "flex" : "hidden lg:flex"} flex-col`}>
         {aberta && aberta.id === abertaId ? (
