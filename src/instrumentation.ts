@@ -34,6 +34,9 @@ export async function register() {
       const { semearPacientesDemo } = await import("@/lib/demo-pacientes");
       await semearPacientesDemo();
     }
+    // 📣 nomes e artes dos anuncios pela API da Meta (so com META_ADS_READ_TOKEN)
+    const { iniciarAnuncios } = await import("@/lib/anuncios");
+    iniciarAnuncios();
     const { prepararConversor } = await import("@/lib/audio");
     prepararConversor().then((e) => console.log(`[vittaconsult] conversor de áudio: ${e.ok ? "ok" : `FALHOU (${e.erro})`}`));
   } catch (erro) {

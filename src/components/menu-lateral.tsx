@@ -17,6 +17,7 @@ const RESPOSTAS: Item = { href: "/painel/respostas", rotulo: "Respostas prontas"
 const POTENCIAIS: Item = { href: "/painel/potenciais", rotulo: "Clientes em Potencial", icone: "grafico", cor: "from-[#ffb340] to-[#ff6a00]" };
 const PACIENTES: Item = { href: "/painel/pacientes", rotulo: "Pacientes", icone: "familia", cor: "from-[#ff7a9e] to-[#e0366c]" };
 const CONEXAO: Item = { href: "/painel/conexao", rotulo: "WhatsApp", icone: "whatsapp", cor: "from-[#7d7bff] to-[#5856d6]" };
+const ANUNCIOS: Item = { href: "/painel/anuncios", rotulo: "Anúncios vs Leads", icone: "grafico", cor: "from-[#ff5e7e] to-[#c2185b]" };
 const INTEGRACAO: Item = { href: "/painel/integracao", rotulo: "Integração VittaMed", icone: "plano", cor: "from-[#8e8e93] to-[#636366]" };
 
 function Quadrado({ item }: { item: Item }) {
@@ -31,12 +32,14 @@ export default function MenuLateral({
   nome,
   papel,
   administra,
+  gestao,
   tema,
   naoLidas,
 }: {
   nome: string;
   papel: string;
   administra: boolean;
+  gestao: boolean;
   tema: "auto" | "light" | "dark";
   naoLidas: number;
 }) {
@@ -81,6 +84,12 @@ export default function MenuLateral({
       {linha(POTENCIAIS)}
       {linha(PACIENTES)}
       {linha(RESPOSTAS)}
+      {gestao ? (
+        <>
+          {titulo("Gestão")}
+          {linha(ANUNCIOS)}
+        </>
+      ) : null}
       {administra ? (
         <>
           {titulo("Direção")}

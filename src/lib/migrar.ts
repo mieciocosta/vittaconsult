@@ -200,6 +200,25 @@ const COMANDOS = [
   `CREATE INDEX IF NOT EXISTS planos_paciente_idx ON planos("pacienteId");`,
   // Clientes em Potencial (16/12): a equipe tira quem nao e potencial
   `ALTER TABLE conversas ADD COLUMN IF NOT EXISTS "potencialFora" BOOLEAN NOT NULL DEFAULT false;`,
+  // 📣 Anuncio de origem com a arte (16/12)
+  `ALTER TABLE contatos ADD COLUMN IF NOT EXISTS "anuncioFotoId" TEXT;`,
+  `ALTER TABLE contatos ADD COLUMN IF NOT EXISTS "anuncioTipo" TEXT;`,
+  `ALTER TABLE contatos ADD COLUMN IF NOT EXISTS "anuncioMensagem" TEXT;`,
+  `ALTER TABLE contatos ADD COLUMN IF NOT EXISTS "anuncioToques" INTEGER NOT NULL DEFAULT 0;`,
+  `ALTER TABLE contatos ADD COLUMN IF NOT EXISTS "anuncioUltimoId" TEXT;`,
+  `ALTER TABLE contatos ADD COLUMN IF NOT EXISTS "anuncioUltimoEm" TIMESTAMP(3);`,
+  `CREATE TABLE IF NOT EXISTS anuncio_toques (
+    id TEXT PRIMARY KEY, "contatoId" TEXT NOT NULL REFERENCES contatos(id) ON DELETE CASCADE,
+    "anuncioId" TEXT, titulo TEXT, texto TEXT, url TEXT, tipo TEXT, "ctwaClid" TEXT, mensagem TEXT,
+    "waMsgId" TEXT UNIQUE, "fotoId" TEXT, quando TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );`,
+  `CREATE INDEX IF NOT EXISTS anuncio_toques_contato_idx ON anuncio_toques("contatoId");`,
+  `CREATE INDEX IF NOT EXISTS anuncio_toques_anuncio_idx ON anuncio_toques("anuncioId");`,
+  `CREATE INDEX IF NOT EXISTS anuncio_toques_quando_idx ON anuncio_toques(quando);`,
+  `CREATE TABLE IF NOT EXISTS anuncios (
+    "adId" TEXT PRIMARY KEY, nome TEXT, conjunto TEXT, campanha TEXT, titulo TEXT, legenda TEXT, status TEXT,
+    "fotoId" TEXT, "criativoId" TEXT, "atualizadoEm" TIMESTAMP(3), erro TEXT, "erroEm" TIMESTAMP(3)
+  );`,
 ];
 
 export async function migrar() {

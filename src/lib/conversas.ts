@@ -1,5 +1,6 @@
 import "server-only";
 import { lerCartao } from "./cartao";
+import { registrarToque } from "./anuncios";
 import { prisma } from "./prisma";
 import { emitir } from "./eventos";
 import { auditar } from "./auditoria";
@@ -248,7 +249,7 @@ export type Entrada = {
   quando?: Date;
   /** mensagem que a clinica mandou pelo app do celular (coexistencia): entra como SAIDA */
   eco?: boolean;
-  anuncio?: { id: string | null; titulo: string | null; texto: string | null; url: string | null; ctwaClid: string | null } | null;
+  anuncio?: { id: string | null; titulo: string | null; texto: string | null; url: string | null; tipo?: string | null; ctwaClid: string | null; foto?: { buf: Buffer; mime: string } | null } | null;
 };
 
 const OPT_OUT = /^\s*(parar|pare|sair|cancelar|n[aã]o quero (mais )?receber|descadastrar|stop)\b/i;
@@ -276,12 +277,7 @@ export async function receberMensagem(e: Entrada) {
   if (e.nomePerfil && contato.nomeManual && contato.nome !== e.nomePerfil) {
     await prisma.contato.update({ where: { id: contato.id }, data: { nome: contato.nome } });
   }
-  if (e.anuncio && !contato.anuncioId && !contato.anuncioTitulo) {
-    await prisma.contato.update({
-      where: { id: contato.id },
-      data: { anuncioId: e.anuncio.id, anuncioTitulo: e.anuncio.titulo, anuncioTexto: e.anuncio.texto, anuncioUrl: e.anuncio.url, ctwaClid: e.anuncio.ctwaClid, anuncioEm: new Date() },
-    });
-  }
+  if (e.anuncio && !e.eco) await registrarToque(contato, e);
   const conversa = await prisma.conversa.upsert({
     where: { contatoId: contato.id },
     create: { contatoId: contato.id },

@@ -1,3 +1,4 @@
+import { baixarArte } from "./anuncios";
 import "server-only";
 import * as wa from "./whatsapp";
 import { receberMensagem, atualizarStatus, type Entrada } from "./conversas";
@@ -29,7 +30,7 @@ type Msg = {
   interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } };
   reaction?: { message_id?: string; emoji?: string };
   context?: { id?: string };
-  referral?: { headline?: string; body?: string; source_id?: string; source_url?: string; ctwa_clid?: string };
+  referral?: { headline?: string; body?: string; source_id?: string; source_url?: string; source_type?: string; media_type?: string; image_url?: string; video_url?: string; thumbnail_url?: string; ctwa_clid?: string };
   errors?: { title?: string; message?: string }[];
   unsupported?: { type?: string };
 };
@@ -69,7 +70,7 @@ async function traduzir(m: Msg, contatos: Valor["contacts"], eco: boolean): Prom
     quando: new Date(Number(m.timestamp) * 1000),
     respostaA: m.context?.id ?? null,
     eco,
-    anuncio: m.referral ? { id: m.referral.source_id ?? null, titulo: m.referral.headline ?? null, texto: m.referral.body ?? null, url: m.referral.source_url ?? null, ctwaClid: m.referral.ctwa_clid ?? null } : null,
+    anuncio: m.referral ? await anuncioDoReferral(m.referral) : null,
   };
   const comMidia = async (tipo: TipoMensagem, obj: { id: string; mime_type?: string; caption?: string; filename?: string } | undefined, rotulo: string) => {
     const midia = await midiaDe(obj);
@@ -155,4 +156,13 @@ export async function processarWebhook(corpo: CorpoWebhook) {
     }
   }
   return recebidas;
+}
+
+/* 📣 O clique no anuncio "clique pro WhatsApp" (referral) so vem na PRIMEIRA
+   mensagem depois do clique. A arte (image_url, ou a capa do video) e baixada
+   NA HORA: o link da Meta expira em horas e a equipe precisa ver o que o
+   cliente viu. */
+async function anuncioDoReferral(r: NonNullable<Msg["referral"]>): Promise<Entrada["anuncio"]> {
+  const foto = await baixarArte(r.image_url || r.thumbnail_url || null);
+  return { id: r.source_id ?? null, titulo: r.headline ?? null, texto: r.body ?? null, url: r.source_url ?? null, tipo: r.media_type ?? r.source_type ?? null, ctwaClid: r.ctwa_clid ?? null, foto };
 }

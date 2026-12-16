@@ -87,6 +87,32 @@ async function entrar(page) {
     confere(/Só leitura|só leitura/.test(faixa), "a faixa avisa que é só leitura do VittaMed");
     await page.screenshot({ path: path.join(FOTOS, "p2-conversa-familia.png") });
 
+    // 📣 anúncio de origem com a arte (a Mariana veio do anúncio de exemplo)
+    await page.waitForSelector("[data-testid=anuncio-destaque]", { timeout: 15000 });
+    const adx = await page.locator("[data-testid=anuncio-destaque]").innerText();
+    confere(/veio pelo anúncio que fala sobre/.test(adx) && /neuropediatra/.test(adx), "quadro do anúncio diz o assunto (neuropediatra) por regra fixa");
+    confere(await page.locator("[data-testid=anuncio-arte]").isVisible() && (await page.locator("[data-testid=anuncio-arte]").evaluate((i) => i.naturalWidth)) > 50, "a ARTE do anúncio aparece (baixada no clique, servida por /api/midia)");
+    confere(/Ele já sabe o que quer/.test(adx), "lembrete: não pergunte o que ele procura");
+    await page.click("[data-testid=comecar-anuncio]");
+    confere(/Que bom que você chegou pelo nosso anúncio sobre neuropediatra/.test(await page.inputValue("textarea")), "✍️ Começar falando do anúncio escreve a abertura na caixa (nada enviado)");
+    await page.fill("textarea", "");
+    await page.screenshot({ path: path.join(FOTOS, "a1-anuncio-destaque.png") });
+    await page.click("button:has-text('Ver anúncio completo')");
+    await page.waitForSelector("[role=dialog][aria-label='Anúncio completo']");
+    confere(await page.locator("[role=dialog][aria-label='Anúncio completo'] img").isVisible(), "janela do anúncio completo com a arte grande");
+    await page.screenshot({ path: path.join(FOTOS, "a2-anuncio-completo.png") });
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("[role=dialog][aria-label='Anúncio completo']", { state: "detached", timeout: 5000 });
+    confere(true, "Esc fecha a janela do anúncio");
+    await page.click("button[aria-label='Recolher o anúncio']");
+    confere(await page.locator("[data-testid=anuncio-min]").isVisible(), "⊟ Recolher vira uma linha");
+    await page.reload({ waitUntil: "load" });
+    await page.waitForSelector("[data-testid=anuncio-min]", { timeout: 15000 });
+    confere(true, "o recolhido fica lembrado por conversa");
+    await page.click("[data-testid=anuncio-min]");
+    await page.waitForSelector("[data-testid=anuncio-destaque]");
+    confere(await page.locator("aside button:has-text('📣')").count() >= 1 || (await page.locator("aside :text('📣')").count()) >= 1, "📣 na linha da lista de quem veio de anúncio");
+
     // 📅 cartão de agendamento: chega preenchido com o retorno do Theo, vai pra caixa, a atendente envia
     await page.click("button:has-text('Cartão de agendamento')");
     await page.waitForSelector("[data-testid=previa-cartao]", { timeout: 10000 });
@@ -135,6 +161,14 @@ async function entrar(page) {
     confere(/📁 Cliente: Patrícia Exemplo/.test(await page.locator("[data-testid=previa-cartao]").innerText()) && (await page.locator("text=Falta preencher").count()) === 1, "sem paciente: cartão abre com o nome do cliente e avisa o que falta");
     await page.keyboard.press("Escape");
     await page.click("button[aria-label=Fechar]").catch(() => {});
+
+    // 📊 Anúncios vs Leads (gestão): uma linha por anúncio, só contagens
+    await page.goto(`${BASE}/painel/anuncios`, { waitUntil: "load" });
+    await page.waitForSelector("[data-testid=anuncio-linha]", { timeout: 15000 });
+    const lin = await page.locator("[data-testid=anuncio-linha]").first().innerText();
+    confere(/Neuropediatra em São Luís/.test(lin) && /neuropediatra/.test(lin) && /clientes/.test(lin), "relatório lista o anúncio com o assunto e as contagens");
+    confere(!/5598/.test(await page.locator("main").innerText()), "sem telefone no relatório");
+    await page.screenshot({ path: path.join(FOTOS, "a3-anuncios-leads.png"), fullPage: true });
 
     // Integracao no modo de teste
     await page.goto(`${BASE}/painel/integracao`, { waitUntil: "load" });

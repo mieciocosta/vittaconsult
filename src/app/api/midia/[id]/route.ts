@@ -20,6 +20,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const { id } = await ctx.params;
   const m = await prisma.midia.findUnique({ where: { id }, include: { mensagens: { select: { conversaId: true, conversa: { select: { responsavelId: true, setor: true } } }, take: 1 } } });
   if (!m) return new Response("Não encontrada", { status: 404 });
+  // midia de mensagem: so quem ve a conversa. Arte de anuncio (sem mensagem) e conteudo do ANUNCIO, nao do cliente: basta a sessao.
   const msg = m.mensagens[0];
   if (msg && !podeVer(s, msg.conversa)) return new Response("Sem acesso", { status: 403 });
 

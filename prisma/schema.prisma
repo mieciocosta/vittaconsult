@@ -102,6 +102,16 @@ model Contato {
   anuncioUrl    String?
   ctwaClid      String?
   anuncioEm     DateTime?
+  /// a ARTE que o cliente viu, baixada na hora do clique (o link da Meta expira); bytes em midias
+  anuncioFotoId    String?
+  anuncioTipo      String?
+  /// a mensagem que veio pronta no clique ("Olá! Vi o anúncio...")
+  anuncioMensagem  String?
+  anuncioToques    Int       @default(0)
+  anuncioUltimoId  String?
+  anuncioUltimoEm  DateTime?
+
+  toques AnuncioToque[]
 
   criadoEm  DateTime   @default(now())
   conversas Conversa[]
@@ -323,4 +333,45 @@ model Plano {
 
   @@index([pacienteId])
   @@map("planos")
+}
+
+/// Cada clique num anuncio "clique pro WhatsApp" (o referral so vem na 1a mensagem depois do clique)
+model AnuncioToque {
+  id        String   @id @default(cuid())
+  contatoId String
+  contato   Contato  @relation(fields: [contatoId], references: [id], onDelete: Cascade)
+  anuncioId String?
+  titulo    String?
+  texto     String?
+  url       String?
+  tipo      String?
+  ctwaClid  String?
+  mensagem  String?
+  /// a mensagem da Meta que trouxe o clique: reenvio nao duplica
+  waMsgId   String?  @unique
+  fotoId    String?
+  quando    DateTime @default(now())
+
+  @@index([contatoId])
+  @@index([anuncioId])
+  @@index([quando])
+  @@map("anuncio_toques")
+}
+
+/// O que a API de anuncios da Meta conta sobre cada anuncio (so com META_ADS_READ_TOKEN): nome, conjunto, campanha, legenda, arte
+model Anuncio {
+  adId         String    @id
+  nome         String?
+  conjunto     String?
+  campanha     String?
+  titulo       String?
+  legenda      String?
+  status       String?
+  fotoId       String?
+  criativoId   String?
+  atualizadoEm DateTime?
+  erro         String?
+  erroEm       DateTime?
+
+  @@map("anuncios")
 }

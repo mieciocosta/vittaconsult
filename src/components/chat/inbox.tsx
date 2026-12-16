@@ -276,7 +276,7 @@ function LinhaConversa({ c, ativa, onClick }: { c: Conversa; ativa: boolean; onC
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <p className={`truncate text-[15px] ${c.naoLidas ? "font-bold text-carvao-900" : "font-semibold text-carvao-900"}`}>{c.nome}</p>
+          <p className={`truncate text-[15px] ${c.naoLidas ? "font-bold text-carvao-900" : "font-semibold text-carvao-900"}`}>{c.anuncio ? <span title="Veio por um anúncio" className="mr-1 text-[12px]">📣</span> : null}{c.nome}</p>
           <span className={`shrink-0 text-[12px] ${c.naoLidas ? "font-semibold text-vitta-600" : "text-carvao-400"}`}>{quandoCurto(c.ultimaMensagemEm)}</span>
         </div>
         <div className="mt-0.5 flex items-center gap-1.5">

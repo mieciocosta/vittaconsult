@@ -16,6 +16,7 @@ import { rotuloDia } from "@/lib/datas";
 import { pedir, ROTULO_SETOR, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
 import FaixaFamilia from "./faixa-familia";
 import FolhaCartao from "./folha-cartao";
+import AnuncioDestaque from "./anuncio-destaque";
 import { mensagemEndereco } from "@/lib/cartao";
 import { tocarEnvio } from "@/lib/som";
 
@@ -219,13 +220,7 @@ export default function ConversaAberta({
 
       {/* faixa de contexto: quem e o paciente (vem do VittaMed) e o anuncio */}
       {familia?.pacientes.length ? <FaixaFamilia familia={familia} /> : null}
-      {conversa.anuncio ? (
-        <div className="mx-3 mt-2 rounded-2xl bg-vitta-50 px-3.5 py-2.5 text-[13px] text-vitta-900 ring-1 ring-inset ring-vitta-200">
-          <p className="font-semibold">📣 Veio por um anúncio{conversa.anuncio.titulo ? `: ${conversa.anuncio.titulo}` : ""}</p>
-          {conversa.anuncio.texto ? <p className="mt-0.5 line-clamp-2 opacity-80">{conversa.anuncio.texto}</p> : null}
-          <p className="mt-1 text-[12px] opacity-80">✅ Ele já sabe o que quer. Não pergunte o que ele procura.</p>
-        </div>
-      ) : null}
+      {conversa.anuncio ? <AnuncioDestaque conversa={conversa} onEscrever={(t) => { setTexto(t); caixa.current?.focus(); }} /> : null}
 
       {/* mensagens */}
       <div ref={lista} className="vc-fundo-chat min-h-0 flex-1 overflow-y-auto px-3 py-3 lg:px-6">

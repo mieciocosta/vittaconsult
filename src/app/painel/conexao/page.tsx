@@ -7,6 +7,7 @@ import { demoLigado } from "@/lib/demo";
 import { estadoConversor } from "@/lib/audio";
 import { quantosOuvindo } from "@/lib/eventos";
 import { prisma } from "@/lib/prisma";
+import { diagnosticoAnuncios } from "@/lib/anuncios";
 
 export const metadata = { title: "WhatsApp" };
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export default async function PaginaConexao() {
   const falta = wa.oQueFalta();
   const numero = await wa.statusNumero().catch(() => null);
   const conv = estadoConversor();
-  const [contatos, mensagens, modelos] = await Promise.all([prisma.contato.count(), prisma.mensagem.count(), wa.listarModelos().catch(() => [])]);
+  const [contatos, mensagens, modelos, ad] = await Promise.all([prisma.contato.count(), prisma.mensagem.count(), wa.listarModelos().catch(() => []), diagnosticoAnuncios()]);
   const base = process.env.APP_URL?.replace(/\/+$/, "") || "https://SEU-ENDERECO";
   const ok = wa.envioLigado();
 
@@ -57,6 +58,14 @@ export default async function PaginaConexao() {
           <p className="mt-1 text-[14px] text-carvao-500">{conv.ok ? "Áudio gravado vira nota de voz (ogg/opus) antes de sair." : conv.erro ?? "O ffmpeg é testado no boot."}</p>
         </div>
       </div>
+
+      <section className="cartao mt-5 p-5" data-testid="diag-anuncios">
+        <h2 className="text-[17px] font-semibold text-carvao-900">📣 Anúncios</h2>
+        <p className="mt-1 text-[14px] text-carvao-600">
+          {ad.cliques24h} cliques em 24 h · {ad.cliques7d} em 7 dias · {ad.anuncios30d} anúncios diferentes em 30 dias · {ad.contatosComArte} clientes com a arte guardada · API de anúncios {ad.apiLigada ? "ligada" : "desligada"}
+        </p>
+        {!ad.apiLigada ? <p className="mt-2 text-[13px] text-carvao-500">Pra ver nome do anúncio, campanha e legenda, crie <code className="rounded bg-preenche px-1">META_ADS_READ_TOKEN</code> (token com ads_read na conta de anúncios) nas Variables do Railway. O clique já traz título e arte sem ele.</p> : null}
+      </section>
 
       <section className="cartao mt-5 p-5">
         <h2 className="text-[17px] font-semibold text-carvao-900">Como ligar o número oficial</h2>

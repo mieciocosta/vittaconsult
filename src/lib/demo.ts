@@ -24,6 +24,9 @@ const CLIENTES = [
   { waId: "5598900000005", nome: "Patrícia Exemplo", abertura: "Bom dia, tem horário com pediatra essa semana?", setor: "CONSULTAS" },
 ];
 
+/* a "arte" do anuncio de exemplo: um cartaz desenhado em SVG (nenhuma foto de fora) */
+const ARTE_DEMO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a9ea8"/><stop offset="1" stop-color="#083a3f"/></linearGradient></defs><rect width="600" height="600" fill="url(#g)"/><circle cx="470" cy="150" r="90" fill="#ffffff22"/><text x="40" y="250" font-family="sans-serif" font-size="54" font-weight="700" fill="#fff">Neuropediatra</text><text x="40" y="310" font-family="sans-serif" font-size="54" font-weight="700" fill="#fff">em São Luís</text><text x="40" y="380" font-family="sans-serif" font-size="26" fill="#d9f7f8">Avaliação completa do desenvolvimento</text><text x="40" y="420" font-family="sans-serif" font-size="26" fill="#d9f7f8">do seu filho. Agende pelo WhatsApp.</text><text x="40" y="540" font-family="sans-serif" font-size="22" font-weight="700" fill="#ffd166">VITTALIS SAÚDE · anúncio de EXEMPLO</text></svg>`;
+
 const RESPOSTAS = [
   "Perfeito, obrigada! E qual seria o horário disponível?",
   "Entendi. Vocês atendem plano de saúde ou só particular?",
@@ -46,7 +49,7 @@ export async function semearDemo() {
       tipo: "TEXTO",
       texto: c.abertura,
       quando: new Date(Date.now() - (i + 1) * 23 * 60000),
-      anuncio: i === 0 ? { id: "demo-anuncio", titulo: "Neuropediatra em São Luís", texto: "Avaliação completa do desenvolvimento do seu filho. Agende pelo WhatsApp.", url: null, ctwaClid: null } : null,
+      anuncio: i === 0 ? { id: "demo-anuncio", titulo: "Neuropediatra em São Luís", texto: "Avaliação completa do desenvolvimento do seu filho. Agende pelo WhatsApp.", url: null, tipo: "image", ctwaClid: null, foto: { buf: Buffer.from(ARTE_DEMO), mime: "image/svg+xml" } } : null,
     });
     n++;
   }
