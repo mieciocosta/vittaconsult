@@ -30,6 +30,7 @@ const COMANDOS = [
      "criadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
    );`,
   `ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS "emailVittamed" TEXT`,
+  `ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS "importadoDe" TEXT`,
 
   `CREATE TABLE IF NOT EXISTS contatos (
      id TEXT PRIMARY KEY,

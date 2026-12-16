@@ -8,6 +8,7 @@ import { lerUltima, ORIGEM_DEMO } from "@/lib/sincronizar";
 import { demoLigado } from "@/lib/demo";
 import { hora, rotuloDia } from "@/lib/datas";
 import BotaoSincronizar from "./botao";
+import BotaoEquipe from "./botao-equipe";
 
 export const metadata = { title: "Integração com o VittaMed" };
 export const dynamic = "force-dynamic";
@@ -80,6 +81,13 @@ export default async function PaginaIntegracao() {
         <p className={`mt-2 rounded-xl px-3 py-2 text-[13px] ${ultimaFicha ? (ultimaFicha.ok ? "bg-emerald-500/10 text-emerald-800" : "bg-rose-500/10 text-rose-700") : "bg-preenche text-carvao-500"}`} data-testid="ficha-ultima">
           {ultimaFicha ? `Última tentativa ${rotuloDia(ultimaFicha.quando)} às ${hora(ultimaFicha.quando)}: ${ultimaFicha.ok ? "entrou logado ✅" : `não deu · ${ultimaFicha.motivo ?? "sem detalhe"}`}` : "Ninguém abriu uma ficha ainda."}
         </p>
+      </section>
+
+      <section className="cartao mt-5 p-5">
+        <h2 className="text-[17px] font-semibold text-carvao-900">👥 A equipe do VittaMed aqui</h2>
+        <p className="mt-1 text-[14px] text-carvao-600">Quem não é profissional de saúde (recepção, coordenação, financeiro, administração) ganha acesso aqui sozinho, a cada sincronização, já ligado ao CPF: entra com a senha do VittaMed. Quem é desligado lá é desligado aqui. Papel e setores você ajusta em Equipe.</p>
+        {ultima?.equipe ? <p className={`mt-2 rounded-xl px-3 py-2 text-[13px] ${ultima.equipe.ok ? "bg-emerald-500/10 text-emerald-800" : "bg-rose-500/10 text-rose-700"}`} data-testid="equipe-ultima">{ultima.equipe.ok ? `Na última sincronização: ${ultima.equipe.total} pessoas do VittaMed · ${ultima.equipe.criados} acessos novos · ${ultima.equipe.ligados} ligados · ${ultima.equipe.desligados} desligados` : `A equipe não veio: ${ultima.equipe.erro}`}</p> : null}
+        <div className="mt-3 max-w-sm"><BotaoEquipe pronta={pronta} /></div>
       </section>
 
       <section className="cartao mt-5 p-5">

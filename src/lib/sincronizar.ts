@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "./prisma";
 import * as vm from "./vittamed";
 import { hojeISO } from "./datas";
+import { importarEquipeDoVittamed } from "./equipe-vittamed";
 
 /**
  * Sincronizacao com o VittaMed: profissionais, pacientes, atendimentos
@@ -27,6 +28,7 @@ export type ResumoSincronizacao = {
   planos: number;
   casados: number;
   duracaoMs: number;
+  equipe?: { ok: boolean; erro?: string; criados: number; ligados: number; desligados: number; religados: number; total: number };
 };
 
 const somaDias = (d: string, n: number) => new Date(new Date(`${d}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -130,6 +132,14 @@ async function sincronizar(): Promise<ResumoSincronizacao> {
     };
     await prisma.plano.upsert({ where: { externoId: p.id }, create: { externoId: p.id, ...dados }, update: dados });
     resumo.planos++;
+  }
+
+  // 5. a equipe (quem não é profissional de saúde) vira acesso aqui; falha dela não derruba a rodada
+  try {
+    const re = await importarEquipeDoVittamed();
+    resumo.equipe = { ok: re.ok, erro: re.erro, criados: re.criados, ligados: re.ligados, desligados: re.desligados, religados: re.religados, total: re.total };
+  } catch (e) {
+    resumo.equipe = { ok: false, erro: (e as Error).message, criados: 0, ligados: 0, desligados: 0, religados: 0, total: 0 };
   }
 
   resumo.casados = await contarCasados();

@@ -81,6 +81,9 @@ export const listarProfissionais = () => chamar<{ itens: ProfissionalVittamed[] 
 export const listarPacientes = (pagina: number, desde?: string | null) =>
   chamar<{ total: number; pagina: number; por: number; itens: PacienteVittamed[] }>(`/api/integracao/pacientes?pagina=${pagina}&por=300${desde ? `&desde=${encodeURIComponent(desde)}` : ""}`);
 export const listarAtendimentos = (de: string, ate: string) => chamar<{ itens: AtendimentoVittamed[] }>(`/api/integracao/atendimentos?de=${de}&ate=${ate}`);
+export type UsuarioVittamed = { id: number; nome: string; email: string | null; cpf: string | null; perfil: string | null; ativo: boolean };
+/** A equipe do VittaMed que NÃO é profissional de saúde (recepção, coordenação, financeiro, administração). */
+export const listarUsuarios = () => chamar<{ itens: UsuarioVittamed[] }>("/api/integracao/usuarios");
 export const listarPlanos = () => chamar<{ itens: PlanoVittamed[] }>("/api/integracao/planos?todos=1");
 
 /**

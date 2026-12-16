@@ -62,9 +62,11 @@ http
         const { login, senha } = JSON.parse(corpo || "{}");
         const l = String(login || "").toLowerCase();
         if (l === "12345678909" && senha === "Senha-Vittamed-Ficticia-1") return json(200, { ok: true, usuario: { id: 1, nome: "Miecio Teste", email: null, cpf: "12345678909", perfil: "admin" } });
+        if (l === "55566677788" && senha === "Senha-Vittamed-Ficticia-4") return json(200, { ok: true, usuario: { id: 20, nome: "Dr. Medico Teste", email: null, cpf: "55566677788", perfil: "medico" } });
+        if (l === "11122233396" && senha === "Senha-Vittamed-Ficticia-5") return json(200, { ok: true, usuario: { id: 10, nome: "Carla Coordenação Teste", email: "carla.teste@exemplo.com.br", cpf: "11122233396", perfil: "coordenacao" } });
         if (l === "1234567890" && senha === "Senha-Vittamed-Ficticia-3") return json(200, { ok: true, usuario: { id: 7, nome: "Dez Digitos Teste", email: null, cpf: "1234567890", perfil: "recepcao" } });
         if (l === "98765432100" && senha === "Senha-Vittamed-Ficticia-2") return json(200, { ok: true, usuario: { id: 9, nome: "Jesseca Teste", email: null, cpf: "98765432100", perfil: "recepcao" } });
-        if (l === "12345678909" || l === "98765432100" || l === "1234567890") return json(401, { erro: "Senha não confere com a do VittaMed.", motivo: "senha" });
+        if (l === "12345678909" || l === "98765432100" || l === "1234567890" || l === "55566677788" || l === "11122233396") return json(401, { erro: "Senha não confere com a do VittaMed.", motivo: "senha" });
         return json(401, { erro: "Não há conta no VittaMed com este CPF/e-mail.", motivo: "conta" });
       });
     }
@@ -88,6 +90,13 @@ http
     if (u.pathname === "/api/integracao/pacientes") return json(200, { total: pacientes.length, pagina: 1, por: 300, itens: pacientes });
     if (u.pathname === "/api/integracao/atendimentos") return json(200, { de: u.searchParams.get("de"), ate: u.searchParams.get("ate"), itens: atendimentos });
     if (u.pathname === "/api/integracao/planos") return json(200, { itens: planos });
+    // equipe que NAO e profissional de saude (ficticia); o medico fica de fora, como no VittaMed de verdade
+    if (u.pathname === "/api/integracao/usuarios") return json(200, { ok: true, total: 4, itens: [
+      { id: 1, nome: "Miecio Teste", email: null, cpf: "12345678909", perfil: "admin", ativo: true },
+      { id: 9, nome: "Jesseca Teste", email: null, cpf: "98765432100", perfil: "recepcao", ativo: true },
+      { id: 10, nome: "Carla Coordenação Teste", email: "carla.teste@exemplo.com.br", cpf: "11122233396", perfil: "coordenacao", ativo: true },
+      { id: 11, nome: "Antiga Teste", email: null, cpf: "22233344405", perfil: "recepcao", ativo: false },
+    ] });
     json(404, { erro: "rota desconhecida" });
   })
   .listen(PORTA, () => console.log(`VittaMed simulado na ${PORTA}`));

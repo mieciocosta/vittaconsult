@@ -75,6 +75,8 @@ model Usuario {
   senhaTrocadaEm DateTime?
   /// e-mail da conta dela no VittaMed, quando é outro (a ficha abre logada por ele)
   emailVittamed  String?
+  /// "vittamed" quando o acesso nasceu da importação da equipe de lá (quem é desligado lá é desligado aqui)
+  importadoDe    String?
   criadoEm       DateTime  @default(now())
 
   conversas Conversa[] @relation("responsavel")

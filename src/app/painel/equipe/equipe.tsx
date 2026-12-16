@@ -4,12 +4,13 @@ import { useActionState, useState, useTransition } from "react";
 import { Avatar } from "@/components/ui";
 import { avisar } from "@/components/ilha";
 import { criarMembro, alternarAtivo, novaProvisoria, mudarCadastro, definirSenha, type EstadoEquipe } from "@/app/actions/equipe";
+import BotaoEquipe from "@/app/painel/integracao/botao-equipe";
 
-type Membro = { id: string; nome: string; email: string; emailVittamed?: string | null; papel: string; setores: string[]; cor: string; ativo: boolean; senhaTrocada: boolean; conversas: number };
+type Membro = { id: string; nome: string; email: string; emailVittamed?: string | null; importadoDe?: string | null; papel: string; setores: string[]; cor: string; ativo: boolean; senhaTrocada: boolean; conversas: number };
 const PAPEIS: Record<string, string> = { MASTER: "Direção", GESTAO: "Gestão", SUPERVISAO: "Supervisão do setor", ATENDENTE: "Atendente" };
 const CORES = ["#0a9ea8", "#5856d6", "#ff2d55", "#ff9500", "#34c759", "#007aff", "#af52de", "#a2845e"];
 
-export default function Equipe({ euId, equipe }: { euId: string; equipe: Membro[] }) {
+export default function Equipe({ euId, equipe, pontePronta = false }: { euId: string; equipe: Membro[]; pontePronta?: boolean }) {
   const [estado, acao, pendente] = useActionState<EstadoEquipe, FormData>(criarMembro, {});
   const [novo, setNovo] = useState(false);
   const [provisoria, setProvisoria] = useState<EstadoEquipe | null>(null);
@@ -37,7 +38,7 @@ export default function Equipe({ euId, equipe }: { euId: string; equipe: Membro[
           <div key={u.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 ${u.ativo ? "" : "opacity-50"}`}>
             <Avatar nome={u.nome} cor={u.cor} tamanho={40} />
             <div className="min-w-[180px] flex-1">
-              <p className="text-[15px] font-semibold text-carvao-900">{u.nome} {u.id === euId ? <span className="text-[12px] font-normal text-carvao-400">(você)</span> : null}</p>
+              <p className="text-[15px] font-semibold text-carvao-900">{u.nome} {u.id === euId ? <span className="text-[12px] font-normal text-carvao-400">(você)</span> : null} {u.importadoDe === "vittamed" ? <span className="ml-1 rounded-full bg-vitta-500/12 px-2 py-0.5 text-[11px] font-semibold text-vitta-700" title="Acesso criado a partir da equipe do VittaMed; entra com o CPF e a senha de lá">🩺 do VittaMed</span> : null}</p>
               <p className="text-[12px] text-carvao-500">{u.email} · {u.conversas} na carteira · {u.senhaTrocada ? "senha própria" : "⏳ ainda com a provisória"}</p>
               {/* a ficha abre logada no VittaMed pela conta de LÁ: quando o e-mail de lá é outro, a direção liga aqui (16/12) */}
               <label className="mt-1 flex items-center gap-1.5 text-[12px] text-carvao-500">
@@ -93,7 +94,10 @@ export default function Equipe({ euId, equipe }: { euId: string; equipe: Membro[
       </div>
 
       {!novo ? (
-        <button type="button" onClick={() => setNovo(true)} className="botao-primario">＋ Adicionar alguém da equipe</button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setNovo(true)} className="botao-primario">＋ Adicionar alguém da equipe</button>
+          {pontePronta ? <BotaoEquipe pronta compacto /> : null}
+        </div>
       ) : (
         <form action={acao} className="cartao space-y-3 p-5">
           <h2 className="text-[17px] font-semibold text-carvao-900">Nova pessoa</h2>
