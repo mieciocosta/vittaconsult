@@ -4,7 +4,7 @@ import { TituloSecao } from "@/components/ui";
 import { prisma } from "@/lib/prisma";
 import { hojeISO } from "@/lib/datas";
 import { idadeDe } from "@/lib/sincronizar";
-import { pontePronta, linkFichaVittamed } from "@/lib/vittamed";
+import { pontePronta } from "@/lib/vittamed";
 import { demoLigado } from "@/lib/demo";
 import Link from "next/link";
 import Pacientes, { type PacienteLista } from "./pacientes";
@@ -58,7 +58,7 @@ export default async function PaginaPacientes() {
       plano: pl ? { titulo: pl.titulo, feitas: pl.feitas, total: pl.totalSessoes, restantes: pl.restantes, acabando: pl.acabando } : null,
       faltas: p.atendimentos.filter((a) => a.presenca === "falta").length,
       conversaId: convId,
-      link: p.externoId ? linkFichaVittamed(p.externoId) : null,
+      link: p.externoId ? `/api/ficha/${p.id}` : null,
     };
   });
 

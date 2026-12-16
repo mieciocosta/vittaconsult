@@ -18,3 +18,8 @@ evolução, diagnóstico, receita, CPF, valores pagos e comprovantes ficam aqui.
 | `GET /api/integracao/agenda?data=&setor=` | a agenda do dia (já existia, lida pelo VittaHub) |
 
 Datas são o dia de São Luís (UTC-3). Erro = `{ error }` com 403 (token) ou 500.
+
+## Entrada pela ponte (16/12): `POST /api/integracao/acesso`
+
+Pra "Ficha no VittaMed" do VittaConsult abrir JÁ LOGADA. Servidor a servidor (mesmo `x-integracao-token`), corpo `{ "email": "...", "destino": "/pacientes/123", "origem": "vittaconsult" }`.
+Devolve `{ "url": "https://.../api/auth/ponte?b=<bilhete>", "valida_s": 60 }`: o bilhete é um JWT assinado com o `JWT_SECRET` daqui, 60 s, uso único, destino só relativo. O navegador da pessoa abre a `url`, ganha a sessão normal (`createSession`) e cai no destino. Sem conta ATIVA com o mesmo e-mail = 404 (nada é criado). Auditoria: `ponte_bilhete` ao emitir e `login` ("Entrou pela ponte") ao usar.

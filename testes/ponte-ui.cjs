@@ -143,6 +143,53 @@ async function entrar(page) {
     confere(await page.locator("button:has-text('Sincronizar agora')").isDisabled(), "botão Sincronizar desligado sem a ponte");
     await page.screenshot({ path: path.join(FOTOS, "p4-integracao-demo.png"), fullPage: true });
 
+    // 🎯 Clientes em Potencial: regra fixa, numeros que filtram, frase pronta na caixa, tirar/voltar
+    await page.goto(`${BASE}/painel/potenciais`, { waitUntil: "load" });
+    await page.waitForSelector("[data-testid=potencial]", { timeout: 15000 });
+    const nPot = await page.locator("[data-testid=potencial]").count();
+    const nFech = Number(await page.locator("[data-testid=ladrilho-fechados] span").first().innerText());
+    confere(nPot >= 3 && nFech === 2, `lista os potenciais (${nPot}) e separa quem já tem plano ativo (${nFech} = 2: Davi e Alice)`);
+    confere(await page.locator("[data-testid=potencial]:has-text('Patrícia Exemplo') :text('ninguém respondeu')").first().isVisible(), "Patrícia (ninguém respondeu) no topo com 🆘");
+    confere(await page.locator("[data-testid=potencial]:has-text('Mariana Exemplo') :text('Retorno')").first().isVisible(), "Mariana mostra o retorno marcado no VittaMed");
+    await page.screenshot({ path: path.join(FOTOS, "t1-potenciais.png"), fullPage: true });
+    await page.click("[data-testid=ladrilho-semResposta]");
+    confere((await page.locator("[data-testid=potencial]").count()) === Number(await page.locator("[data-testid=ladrilho-semResposta] span").first().innerText()), "o ladrilho 🆘 filtra a lista");
+    await page.click("[data-testid=ladrilho-semResposta]");
+    const cartaoPat = page.locator("[data-testid=potencial]:has-text('Patrícia Exemplo')");
+    await cartaoPat.locator("button:has-text('Abrir com a frase')").click();
+    await page.waitForSelector("textarea", { timeout: 15000 });
+    await page.waitForFunction(() => /Vittalis Saúde/.test(document.querySelector("textarea")?.value || ""), null, { timeout: 10000 });
+    confere(/Olá, Patrícia! Aqui é da Vittalis Saúde/.test(await page.inputValue("textarea")), "Abrir com a frase deixa a frase na caixa (nada enviado)");
+    await page.goto(`${BASE}/painel/potenciais`, { waitUntil: "load" });
+    await page.waitForSelector("[data-testid=potencial]");
+    const antes = await page.locator("[data-testid=potencial]").count();
+    await page.locator("[data-testid=potencial]").last().locator("button[title^='Não é potencial']").click();
+    await page.waitForFunction((n) => document.querySelectorAll("[data-testid=potencial]").length === n - 1, antes, { timeout: 10000 });
+    confere(true, "🚫 Não é potencial tira da lista");
+    await page.click("button:has-text('Tirados')");
+    await page.locator("button:has-text('Voltar pra lista')").first().click();
+    await page.waitForFunction((n) => document.querySelector("[data-testid=ladrilho-todos] span")?.textContent === String(n), antes, { timeout: 10000 });
+    confere(true, "↩ Voltar pra lista devolve");
+    confere(await page.locator("nav[aria-label=Telas], aside").locator("text=Clientes em Potencial").first().isVisible(), "item no menu");
+
+    // 🔔 som de mensagem nova (WebAudio) e o balão com a entrada do iOS
+    await page.goto(`${BASE}/painel/conversas`, { waitUntil: "load" });
+    await page.waitForSelector("aside button:has-text('Patrícia Exemplo')");
+    confere(await page.locator("button[aria-label='Som de mensagem ligado']").isVisible(), "sininho ligado por padrão no topo da lista");
+    await page.click("button[aria-label='Som de mensagem ligado']");
+    confere(await page.locator("button[aria-label='Som de mensagem desligado']").isVisible() && (await page.evaluate(() => localStorage.getItem("vc_som"))) === "0", "toque desliga o som e lembra no aparelho");
+    await page.click("button[aria-label='Som de mensagem desligado']");
+    confere((await page.evaluate(() => localStorage.getItem("vc_som"))) === "1", "toque liga de novo");
+    await page.evaluate(() => { window.__tocou = 0; const AC = window.AudioContext; const orig = AC.prototype.createOscillator; AC.prototype.createOscillator = function () { window.__tocou++; return orig.call(this); }; });
+    await page.click("aside button:has-text('Patrícia Exemplo')");
+    await page.waitForSelector("textarea");
+    await page.fill("textarea", "Tem horário na sexta?");
+    await page.click("button[aria-label=Enviar]");
+    await page.waitForSelector("text=Pode sim", { timeout: 20000 }).catch(() => page.waitForSelector("text=Sim, pode ser", { timeout: 20000 })).catch(() => {});
+    const tocou = await page.evaluate(() => window.__tocou);
+    confere(tocou >= 3, `o sininho tocou na resposta do cliente (${tocou} osciladores)`);
+    confere((await page.locator(".vc-balao-entra").count()) > 0, "os balões entram com a animação");
+
     // tema escuro na lista
     await ctx.addCookies([{ name: "vc_tema", value: "dark", url: BASE }]);
     await page.goto(`${BASE}/painel/pacientes`, { waitUntil: "load" });
@@ -188,10 +235,17 @@ async function entrar(page) {
     confere(/Hoje às 16:00/.test(f), "sessão de hoje na faixa");
     confere(/sessão 3 de 8/.test(f), "pacote 3 de 8");
     confere(/1 falta/.test(f), "falta de 7 dias atrás contada");
-    confere((await page.locator("a:has-text('Ficha no VittaMed')").getAttribute("href")) === `${MOCK}/pacientes/502`, "link da ficha aponta pro VittaMed");
+    confere(/^\/api\/ficha\//.test(await page.locator("a:has-text('Ficha no VittaMed')").getAttribute("href")), "link da ficha passa pela entrada logada (/api/ficha)");
     await page.screenshot({ path: path.join(FOTOS, "p9-conversa-ligada.png") });
+    // 🔐 Ficha no VittaMed: abre numa aba nova JA LOGADA (bilhete pedido pelo servidor, com o e-mail de quem esta logado)
+    const [aba] = await Promise.all([ctx.waitForEvent("page"), page.click("a:has-text('Ficha no VittaMed')")]);
+    await aba.waitForLoadState("load");
+    confere((await aba.locator("#ficha").count()) === 1 && /pacientes\/502/.test(await aba.locator("#ficha").innerText()), "Ficha no VittaMed abre já logada, direto na ficha do paciente");
+    const bil = await (await fetch(`${MOCK}/__chamadas`)).json();
+    confere(bil.bilhetes.length === 1 && bil.bilhetes[0].email === "miecio@vittalissaude.com.br" && bil.bilhetes[0].destino === "/pacientes/502", "o bilhete foi pedido pelo servidor com o e-mail da direção");
+    await aba.close();
     const r = await (await fetch(`${MOCK}/__chamadas`)).json();
-    confere(r.chamadas >= 5, `o servidor chamou o mock (${r.chamadas} chamadas), nunca o navegador`);
+    confere(r.chamadas >= 6, `o servidor chamou o mock (${r.chamadas} chamadas), nunca o navegador`);
   }
 
   confere(pageErrors.length === 0, `console sem erro${pageErrors.length ? ": " + pageErrors.slice(0, 3).join(" | ") : ""}`);

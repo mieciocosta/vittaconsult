@@ -230,7 +230,7 @@ export async function familiaDoTelefone(waId: string): Promise<FamiliaDaConversa
         ultimo: ult ? { dia: dia(ult.dia), nomeTipo: ult.nomeTipo, presenca: ult.presenca } : null,
         plano: pl ? { titulo: pl.titulo, feitas: pl.feitas, total: pl.totalSessoes, restantes: pl.restantes, acabando: pl.acabando } : null,
         faltasRecentes: passados.filter((a) => a.presenca === "falta" && dia(a.dia) >= ha60).length,
-        link: p.externoId ? vm.linkFichaVittamed(p.externoId) : null,
+        link: p.externoId && vm.pontePronta() ? `/api/ficha/${p.id}` : null,
       };
     }),
   };

@@ -198,6 +198,8 @@ const COMANDOS = [
      "atualizadoEm" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
    );`,
   `CREATE INDEX IF NOT EXISTS planos_paciente_idx ON planos("pacienteId");`,
+  // Clientes em Potencial (16/12): a equipe tira quem nao e potencial
+  `ALTER TABLE conversas ADD COLUMN IF NOT EXISTS "potencialFora" BOOLEAN NOT NULL DEFAULT false;`,
 ];
 
 export async function migrar() {

@@ -40,10 +40,16 @@ export type RespostaPonte<T> =
   | { ok: false; configurado: false; aviso: string; falta: string[] }
   | { ok: false; configurado: true; erro: string };
 
-async function chamar<T>(caminho: string): Promise<RespostaPonte<T>> {
+async function chamar<T>(caminho: string, corpo?: unknown): Promise<RespostaPonte<T>> {
   if (!pontePronta()) return { ok: false, configurado: false, aviso: AVISO, falta: faltaConfigurar() };
   try {
-    const r = await fetch(`${url()}${caminho}`, { headers: { "x-integracao-token": token() }, signal: AbortSignal.timeout(20000), cache: "no-store" });
+    const r = await fetch(`${url()}${caminho}`, {
+      method: corpo === undefined ? "GET" : "POST",
+      headers: { "x-integracao-token": token(), ...(corpo === undefined ? {} : { "content-type": "application/json" }) },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: AbortSignal.timeout(20000),
+      cache: "no-store",
+    });
     if (!r.ok) {
       const txt = await r.text().catch(() => "");
       return { ok: false, configurado: true, erro: `VittaMed respondeu ${r.status}${txt ? `: ${txt.slice(0, 140)}` : ""}` };
@@ -76,3 +82,10 @@ export const listarPacientes = (pagina: number, desde?: string | null) =>
   chamar<{ total: number; pagina: number; por: number; itens: PacienteVittamed[] }>(`/api/integracao/pacientes?pagina=${pagina}&por=300${desde ? `&desde=${encodeURIComponent(desde)}` : ""}`);
 export const listarAtendimentos = (de: string, ate: string) => chamar<{ itens: AtendimentoVittamed[] }>(`/api/integracao/atendimentos?de=${de}&ate=${ate}`);
 export const listarPlanos = () => chamar<{ itens: PlanoVittamed[] }>("/api/integracao/planos?todos=1");
+
+/**
+ * 🔐 Entrada pela ponte: pede ao VittaMed um bilhete de 60 s pra quem esta
+ * logado AQUI entrar la ja logado (mesmo e-mail nos dois). O navegador nunca
+ * ve o token da ponte; recebe so a URL de entrada. Sem conta la = `erro`.
+ */
+export const pedirAcesso = (email: string, destino: string) => chamar<{ url: string; valida_s: number }>("/api/integracao/acesso", { email, destino, origem: "vittaconsult" });

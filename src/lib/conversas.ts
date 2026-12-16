@@ -570,3 +570,12 @@ export async function reagir(s: Sessao, mensagemId: string, emoji: string) {
 }
 
 export const selecaoConversa = SELECT_CONVERSA;
+
+/** 🚫 "Não é potencial" / voltar pra lista: a régua automática não traz de volta quem a equipe tirou. */
+export async function marcarPotencial(s: Sessao, id: string, fora: boolean) {
+  const c = await prisma.conversa.findUnique({ where: { id }, select: { id: true, responsavelId: true, setor: true } });
+  if (!c || !podeVer(s, c)) throw new Error("Conversa não encontrada.");
+  const r = await prisma.conversa.update({ where: { id }, data: { potencialFora: fora }, select: SELECT_CONVERSA });
+  await auditar(s.id, fora ? "tirou_potencial" : "voltou_potencial", id);
+  return r;
+}

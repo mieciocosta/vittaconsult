@@ -17,6 +17,7 @@ import { pedir, ROTULO_SETOR, type Conversa, type Eu, type Familia, type Mensage
 import FaixaFamilia from "./faixa-familia";
 import FolhaCartao from "./folha-cartao";
 import { mensagemEndereco } from "@/lib/cartao";
+import { tocarEnvio } from "@/lib/som";
 
 type Modelo = { nome: string; idioma: string; categoria: string; corpo: string; variaveis: number; cabecalho: string | null; rodape: string | null };
 type Colega = { id: string; nome: string; cor: string; papel: string; setores: string[] };
@@ -46,7 +47,11 @@ export default function ConversaAberta({
   onAtualizar: (c: Conversa) => void;
   onMensagem: (m: Mensagem) => void;
 }) {
-  const [texto, setTexto] = useState("");
+  // a frase pronta dos Clientes em Potencial chega pela sessao (vc_rascunho_<id>): entra na caixa, nunca sai sozinha
+  const [texto, setTexto] = useState(() => (typeof window === "undefined" ? "" : sessionStorage.getItem(`vc_rascunho_${conversa.id}`) ?? ""));
+  useEffect(() => {
+    sessionStorage.removeItem(`vc_rascunho_${conversa.id}`);
+  }, [conversa.id]);
   const [nota, setNota] = useState(false);
   const [gravando, setGravando] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -98,6 +103,7 @@ export default function ConversaAberta({
       });
       setTexto("");
       setRespondendo(null);
+      tocarEnvio();
       onEnviou(mensagem);
       caixa.current?.focus();
     } catch (e) {

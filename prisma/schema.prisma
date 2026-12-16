@@ -132,6 +132,8 @@ model Conversa {
   /// a clinica respondeu pela primeira vez (tempo de resposta do lead)
   primeiraRespostaEm DateTime?
   etiquetas          String[]       @default([])
+  /// a equipe tirou da lista de Clientes em Potencial ("nao e potencial")
+  potencialFora      Boolean        @default(false)
   criadaEm           DateTime       @default(now())
 
   mensagens Mensagem[]

@@ -101,7 +101,7 @@ export default function Balao({
   };
 
   return (
-    <div className={`group relative flex ${meu ? "justify-end" : "justify-start"} ${seguido ? "mt-0.5" : "mt-2.5"}`}>
+    <div className={`group vc-balao-entra relative flex ${meu ? "origin-bottom-right justify-end" : "origin-bottom-left justify-start"} ${seguido ? "mt-0.5" : "mt-2.5"}`}>
       <div className={`relative max-w-[82%] rounded-[18px] px-3 py-2 text-[15px] leading-snug sm:max-w-[70%] ${fundo} ${meu ? (seguido ? "" : "rounded-tr-md") : seguido ? "" : "rounded-tl-md"}`}>
         {nota ? <p className="mb-1 text-[11px] font-bold uppercase tracking-wide opacity-70">📝 Nota interna · só a equipe vê</p> : null}
         {meu && !nota && m.autorNome && !seguido ? <p className="mb-0.5 text-[12px] font-semibold text-white/85">{m.autorNome}</p> : null}

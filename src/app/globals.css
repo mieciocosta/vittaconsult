@@ -518,3 +518,19 @@ input[type="number"]::-webkit-inner-spin-button {
 
 /* A caixa de escrever cresce com o texto ate 6 linhas. */
 .vc-caixa { field-sizing: content; max-height: 9.5rem; }
+
+/* ✨ Acabamento premium do chat (16/12, pedido do dono: "premium, chique, igual
+   um iOS; som e efeitos"). O balão entra como no iMessage: nasce um pouco menor
+   e sobe, com a mola do iOS; a bolinha de não lidas respira uma vez ao chegar.
+   Tudo some com prefers-reduced-motion (a regra geral lá em cima). */
+@keyframes vc-balao-entra {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.vc-balao-entra { animation: vc-balao-entra 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
+@keyframes vc-respira {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+.vc-respira { animation: vc-respira 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.1) 1; }

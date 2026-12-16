@@ -44,7 +44,7 @@ Dono/master: Dr. Miécio (fale em PT-BR com ele, com calor e sem jargão). Nasce
 - Tabelas locais `profissionais`, `pacientes` (`origem` VITTAMED | DEMO, pra varrer a demonstração sem levar paciente de verdade), `atendimentos`, `planos` (schema + `migrar.ts`). Paciente ↔ conversa casam pelos **8 últimos dígitos do telefone** (`familiaDoTelefone`); "atrasado"/"acabando"/idade são derivados na leitura, nunca gravados.
 - Telas: faixa 🩺 no alto da conversa (`components/chat/faixa-familia.tsx`: paciente, idade, responsável, profissional, próximo atendimento, sessão X de T, faltas em 60 dias, "Ficha no VittaMed ↗"; vem em `familia` no `GET /api/conversas/:id`), **Pacientes** (`/painel/pacientes`, todo mundo; busca, filtros Atende hoje / Esta semana / Plano acabando / Com faltas / Sem conversa aqui, 💬 Abrir conversa; sem telefone na tela) e **Integração VittaMed** (`/painel/integracao`, só direção: ponte, última sincronização, contagens, botão, passo a passo; nunca mostra o token).
 - 🧪 Modo de teste sem a ponte: `lib/demo-pacientes.ts` cria 3 pacientes/3 profissionais fictícios (`origem = DEMO`) ligados aos clientes de exemplo. Com a ponte configurada, a semente não roda.
-- Testes: `testes/mock-vittamed.cjs` (VittaMed simulado, dados fictícios) e `testes/ponte-ui.cjs` (rodada A = modo de teste, 20 checagens; rodada B = ponte apontando pro mock, 15 checagens; cabeçalho diz como rodar).
+- Testes: `testes/mock-vittamed.cjs` (VittaMed simulado, dados fictícios, com o bilhete da entrada logada) e `testes/ponte-ui.cjs` (rodada A = modo de teste, 41 checagens: ponte, cartão, potenciais, som; rodada B = ponte apontando pro mock, 17 checagens; cabeçalho diz como rodar).
 - `lib/datas.ts` ganhou `rotuloData(dia)` pra DIA puro (`@db.Date`) olhando pra frente ("Amanhã", "quinta-feira") sem passar por `new Date(dia)`, que viraria o dia anterior em São Luís.
 
 ## 📅 Cartão oficial de agendamento (16/12, etapa escolhida pelo dono: "Cartão de agendamento")
@@ -53,6 +53,19 @@ Dono/master: Dr. Miécio (fale em PT-BR com ele, com calor e sem jargão). Nasce
 - Na conversa (`components/chat/folha-cartao.tsx`, botão **📅 Cartão de agendamento** na fileira acima da caixa, junto do **📍 Endereço**): a folha chega PREENCHIDA, nesta ordem: o próximo atendimento do VittaMed (paciente, data, hora, profissional, especialidade, serviço) → o último cartão que circulou na conversa → o paciente da família → só o nome do cliente e hoje. Tipo (confirmado/pré-agendado/é amanhã/é hoje), clínica ou residência, investimento com forma e parcelas, observação, prévia ao vivo e **✍️ Pôr na caixa de escrever**: NADA sai sozinho, a atendente toca em enviar. Não existe lembrete automático aqui (nenhum robô fala com cliente).
 - O VittaMed continua sendo a agenda: o cartão enviado NÃO cria agendamento aqui (a mensagem só fica marcada em `dados.cartao` com data/hora/serviço, pra achar o último que circulou).
 - Testes: `testes/cartao.mjs` (14, `node --experimental-strip-types testes/cartao.mjs`) e os passos do cartão dentro do `testes/ponte-ui.cjs` (rodada A).
+
+## 🎯 Clientes em Potencial (16/12, etapa escolhida pelo dono)
+
+- `lib/potenciais.ts` (`listarPotenciais`, REGRA FIXA, sem IA; mesma `whereVisivel` do chat): entra quem escreveu pra clínica e ainda não tem plano ativo no VittaMed (pelos 8 últimos dígitos do telefone; quem tem vira "✅ Já fecharam"), fora opt-out e quem a equipe tirou (`conversas.potencialFora`, PATCH `{acao:"potencial", fora}`; auditoria `tirou_potencial`/`voltou_potencial`). Sinais: 🆘 ninguém respondeu (nenhuma SAIDA que não seja nota), ⏳ esperando (cliente falou por último), 🧊 parou (clínica por último há 2 a 60 dias, sem atendimento marcado), 📅 agendado e 🩺 já fez consulta (atendimentos do VittaMed), 🔥/🌤️/❄️ pela última mensagem. Ordem: 🆘 primeiro, depois do mais novo ao mais antigo (pedido do dono no VittaHub). `pediu` = última mensagem de texto do cliente com números longos virando •••; nunca telefone.
+- Tela `/painel/potenciais` (menu e cápsula do celular; `app/painel/potenciais/potenciais.tsx`): ladrilhos que filtram, busca, cartões com 👀 Abrir, **✍️ Abrir com a frase** (a frase de `lib/potenciais-frase.ts`, sem R$ e sem travessão, vai pro `sessionStorage vc_rascunho_<id>` e a conversa abre com ela na caixa: nada sai sozinho), 📋 copiar, 📥 Pôr na minha carteira (= assumir, só sem dona), 🚫 Não é potencial (com Desfazer) e a lista 🚫 Tirados. Relê a cada 2 min com a aba à vista. `GET /api/potenciais?tirados=1`.
+
+## 🔐 Ficha no VittaMed já logada (16/12, pedido do dono: "quando eu clicar na ficha, ele já tem que logar automaticamente no VittaMed")
+
+- É feito nos DOIS lados. VittaMed: `POST /api/integracao/acesso` (token da ponte; `{email, destino, origem}`) devolve a URL de entrada com um **bilhete** (JWT do `JWT_SECRET` de lá, 60 s, uso único, destino só relativo; `lib/ponte-acesso.ts`) e `GET /api/auth/ponte?b=` cria a sessão normal e cai no destino (liberado no middleware; auditoria `ponte_bilhete` e `login` "Entrou pela ponte"). Sem conta ATIVA lá com o MESMO e-mail = 404. Aqui: `GET /api/ficha/:pacienteId` (sessão daqui) pede o bilhete com o e-mail de quem está logado (`pedirAcesso` em `lib/vittamed.ts`; o navegador nunca vê o token) e redireciona; se o VittaMed não conhece o e-mail, abre a ficha comum (ele pede o login). Os botões **Ficha ↗** (Pacientes) e **Ficha no VittaMed ↗** (faixa da conversa) apontam pra `/api/ficha/<id>`. Regra: cada pessoa precisa de conta nos dois sistemas com o mesmo e-mail; o que ela pode ver no VittaMed segue o perfil DE LÁ.
+
+## ✨ Premium, estilo iOS (16/12, ordem do dono: "quero uma coisa premium, chique, igual um iOS; no chat um som chique voltado do iOS; efeitos; seja caprichoso")
+
+- `lib/som.ts`: sininho de mensagem nova gerado no navegador (WebAudio, dois sinos de vidro E6→B6 com harmônicos, sem arquivo e sem serviço de fora), no máximo 1 a cada 1,2 s; toque curto e baixo ao enviar; o 1º toque na página acorda o áudio (regra dos navegadores). 🔔/🔕 no topo da lista (`localStorage vc_som`, lido com `useSyncExternalStore`). Aba escondida: o título vira "(N) Nova mensagem". Balões entram com a mola do iMessage (`.vc-balao-entra`), a bolinha de não lidas respira ao mudar (`.vc-respira`); tudo some com `prefers-reduced-motion`. Texto novo de tela: nunca "robô", nunca jargão; cada acabamento novo segue o iOS (mola, vidro, sem cor fixa).
 
 ## Telas (primeira versão)
 
@@ -71,7 +84,7 @@ Dono/master: Dr. Miécio (fale em PT-BR com ele, com calor e sem jargão). Nasce
 - Tecnologia e visual: os do VittaGestão ("gostei muito da parte do front"). Stack do VittaHub (Express + React) NÃO foi usada.
 - Modo de teste mockado: feito (acima).
 - Em aberto, perguntado ao dono: nome final (o repositório é `vittaconsult`); número do WhatsApp (novo só de consultas, ou o 7016 do VittaHub, que hoje manda tudo pro VittaHub); se agenda, caixa e prontuário ficam no VittaMed (ponte só de leitura) ou entram aqui; quem é quem na equipe; régua de bônus/metas; Instagram Direct.
-- Feito em 16/12: a ponte com o VittaMed e o cartão oficial de agendamento (acima). Próximas etapas sugeridas (pela ordem dos prompts do dono): Clientes em Potencial; anúncio de origem com a arte; auditoria rica; Instagram.
+- Feito em 16/12: a ponte com o VittaMed, o cartão oficial de agendamento, os Clientes em Potencial, a ficha já logada e o acabamento premium (acima). Próximas etapas sugeridas (pela ordem dos prompts do dono): anúncio de origem com a arte; auditoria rica; Instagram.
 
 ## Armadilhas conhecidas
 

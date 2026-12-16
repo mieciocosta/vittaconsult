@@ -33,6 +33,7 @@ const planos = [
 ];
 
 let chamadas = 0;
+const bilhetes = [];
 http
   .createServer((req, res) => {
     const u = new URL(req.url, "http://x");
@@ -40,9 +41,28 @@ http
       res.writeHead(code, { "content-type": "application/json" });
       res.end(JSON.stringify(body));
     };
-    if (u.pathname === "/__chamadas") return json(200, { chamadas });
+    if (u.pathname === "/__chamadas") return json(200, { chamadas, bilhetes });
+    // a entrada pela ponte: o navegador chega aqui com o bilhete e "cai na ficha"
+    if (u.pathname === "/api/auth/ponte") {
+      const b = u.searchParams.get("b");
+      const bi = bilhetes.find((x) => x.b === b);
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      return res.end(bi ? `<h1 id="ficha">Ficha ${bi.destino} aberta para ${bi.email}</h1>` : `<h1 id="login">Login do VittaMed (bilhete invalido)</h1>`);
+    }
     if (req.headers["x-integracao-token"] !== TOKEN) return json(401, { erro: "token inválido" });
     chamadas++;
+    if (u.pathname === "/api/integracao/acesso" && req.method === "POST") {
+      let corpo = "";
+      req.on("data", (c) => (corpo += c));
+      return req.on("end", () => {
+        const { email, destino } = JSON.parse(corpo || "{}");
+        if (!/@/.test(email || "")) return json(400, { erro: "E-mail obrigatório" });
+        if (/semconta/.test(email)) return json(404, { erro: "Não há conta ativa no VittaMed com este e-mail." });
+        const b = `bilhete-${Date.now()}-${bilhetes.length}`;
+        bilhetes.push({ b, email, destino });
+        json(200, { url: `http://localhost:${PORTA}/api/auth/ponte?b=${b}`, valida_s: 60 });
+      });
+    }
     if (u.pathname === "/api/integracao/status") return json(200, { ok: true, sistema: "vittamed", hoje, pacientes: pacientes.length, profissionais: profissionais.length, planos_ativos: planos.length });
     if (u.pathname === "/api/integracao/profissionais") return json(200, { itens: profissionais });
     if (u.pathname === "/api/integracao/pacientes") return json(200, { total: pacientes.length, pagina: 1, por: 300, itens: pacientes });

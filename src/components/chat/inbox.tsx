@@ -1,12 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icone } from "../icones";
 import { Avatar } from "../ui";
 import { avisar } from "../ilha";
 import ConversaAberta from "./conversa";
 import { quandoCurto } from "@/lib/datas";
+import { acordarSom, ligarSom, somLigado, tocarChegada } from "@/lib/som";
+
+const ouvintesSom = new Set<() => void>();
+const assinarSom = (f: () => void) => { ouvintesSom.add(f); return () => { ouvintesSom.delete(f); }; };
+const avisarSom = () => ouvintesSom.forEach((f) => f());
 import { pedir, ROTULO_SETOR, type Caixa, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
 
 /**
@@ -29,6 +34,27 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
   const [familia, setFamilia] = useState<Familia>({ pacientes: [] });
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const [ligado, setLigado] = useState(true);
+  // a escolha do som vem do aparelho; `useSyncExternalStore` le sem setState em efeito (regra do React 19)
+  const som = useSyncExternalStore(assinarSom, somLigado, () => true);
+  const naoVistas = useRef(0);
+  useEffect(() => {
+    // o navegador so toca depois de um gesto: o 1o toque na pagina acorda o audio
+    const acorda = () => acordarSom();
+    window.addEventListener("pointerdown", acorda, { once: true });
+    window.addEventListener("keydown", acorda, { once: true });
+    const volta = () => {
+      if (document.visibilityState === "visible") {
+        naoVistas.current = 0;
+        document.title = "Conversas · VittaConsult";
+      }
+    };
+    document.addEventListener("visibilitychange", volta);
+    return () => {
+      window.removeEventListener("pointerdown", acorda);
+      window.removeEventListener("keydown", acorda);
+      document.removeEventListener("visibilitychange", volta);
+    };
+  }, []);
   const abertaRef = useRef<string | null>(null);
   useEffect(() => {
     abertaRef.current = abertaId;
@@ -103,6 +129,14 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
     };
     const aoMensagem = (ev: MessageEvent) => {
       const { conversaId, mensagem } = JSON.parse(ev.data) as { conversaId: string; mensagem: Mensagem };
+      // 🔔 mensagem NOVA de cliente (nao e atualizacao de status): o sininho e, com a aba escondida, o titulo avisa
+      if (ev.type === "mensagem" && mensagem.direcao === "ENTRADA") {
+        tocarChegada();
+        if (document.visibilityState === "hidden") {
+          naoVistas.current += 1;
+          document.title = `(${naoVistas.current}) Nova mensagem · VittaConsult`;
+        }
+      }
       if (conversaId === abertaRef.current) {
         setMensagens((ms) => {
           const i = ms.findIndex((m) => m.id === mensagem.id);
@@ -168,6 +202,9 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
         <div className="px-4 pb-2 pt-[calc(12px+env(safe-area-inset-top,0px))]">
           <div className="flex items-center justify-between gap-2">
             <h1 className="text-[28px] font-bold tracking-[-0.025em] text-carvao-900">Conversas</h1>
+            <button type="button" onClick={() => { const v = !som; ligarSom(v); avisarSom(); if (v) { acordarSom(); setTimeout(tocarChegada, 60); } }} aria-pressed={som} aria-label={som ? "Som de mensagem ligado" : "Som de mensagem desligado"} title={som ? "Som de mensagem nova: ligado" : "Som de mensagem nova: desligado"} className={`flex h-7 w-7 items-center justify-center rounded-full text-[13px] transition active:scale-90 ${som ? "bg-vitta-50 text-vitta-700" : "bg-preenche text-carvao-400"}`}>
+              {som ? "🔔" : "🔕"}
+            </button>
             <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${ligado ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700"}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${ligado ? "bg-emerald-500" : "bg-amber-500"}`} />
               {ligado ? "ao vivo" : "reconectando"}
@@ -248,7 +285,7 @@ function LinhaConversa({ c, ativa, onClick }: { c: Conversa; ativa: boolean; onC
             {c.ultimaPrevia ?? "…"}
           </p>
           {c.setor ? <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${c.setor === "CONSULTAS" ? "bg-petroleo-100 text-petroleo-700" : "bg-roxo/10 text-roxo"}`}>{ROTULO_SETOR[c.setor]}</span> : null}
-          {c.naoLidas ? <span className="shrink-0 rounded-full bg-vitta-500 px-1.5 py-0.5 text-[11px] font-bold text-white">{c.naoLidas}</span> : esperando ? <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" title="Esperando resposta" /> : null}
+          {c.naoLidas ? <span key={c.naoLidas} className="vc-respira shrink-0 rounded-full bg-vitta-500 px-1.5 py-0.5 text-[11px] font-bold text-white">{c.naoLidas}</span> : esperando ? <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" title="Esperando resposta" /> : null}
         </div>
       </div>
     </button>
