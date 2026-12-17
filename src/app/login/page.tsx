@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { sessaoAtual } from "@/lib/auth";
 import FormularioLogin from "./formulario";
 import Saudacao from "./saudacao";
+import { BotaoInstalarApp } from "@/components/instalar-app";
 
 export const metadata = { title: "Entrar — VittaConsult" };
 
@@ -96,8 +97,9 @@ export default async function PaginaLogin() {
             <div className="mt-6 h-px" style={{ background: "linear-gradient(90deg, rgba(201,162,39,.55), rgba(201,162,39,0))" }} />
             <Saudacao />
             <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-carvao-900 sm:text-[30px]">Boas-vindas ao VittaConsult</h1>
-            <p className="mb-7 mt-2 text-[14.5px] text-carvao-500">Entre com o seu CPF e a mesma senha do VittaMed para abrir as suas conversas.</p>
+            <p className="mb-7 mt-2 text-[14.5px] text-carvao-500">Entre com o seu CPF e a sua senha do VittaMed para abrir as suas conversas.</p>
             <FormularioLogin />
+            <BotaoInstalarApp />
             <p className="mt-6 text-center text-[13px] text-carvao-500">Esqueceu a senha? <span className="font-semibold text-vitta-700">Fale com a Direção.</span></p>
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-carvao-500">

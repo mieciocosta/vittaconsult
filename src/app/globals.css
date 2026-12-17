@@ -950,3 +950,10 @@ textarea.campo { min-height: 72px; line-height: 1.4; }
   .vc-etapas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
   .vc-etapa { padding: 0 6px; font-size: 12px; }
 }
+/* botão de instalar o aplicativo, o mesmo da entrada do VittaMed */
+.vc-instalar { background: #e8f4f8; border: 1px solid #bfe0ea; color: #1b5e7d; transition: filter .15s; }
+.vc-instalar:hover { filter: brightness(1.04); }
+.vc-instalar-ajuda { background: #fff; border: 1px solid #bfe0ea; color: #0d2433; }
+[data-theme="dark"] .vc-instalar, [data-theme="dark"] .vc-instalar-ajuda { background: rgba(0,169,206,.12); border-color: rgba(0,169,206,.35); color: #bfe9f5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vc-instalar, :root:not([data-theme="light"]) .vc-instalar-ajuda { background: rgba(0,169,206,.12); border-color: rgba(0,169,206,.35); color: #bfe9f5; } }
+.vc-campo-ico > svg { width: 17px; height: 17px; }
