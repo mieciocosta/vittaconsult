@@ -399,7 +399,7 @@ async function entrar(page) {
     await page.click("button[aria-label='Sair']");
     await page.waitForURL(/\/login/, { timeout: 20000 });
     await page.fill("#email", "123.456.789-09");
-    confere(/mesma senha do VittaMed/.test(await page.locator("#dica-usuario").innerText()), "digitou CPF: a dica diz que vale a senha do VittaMed");
+    confere(/senha do VittaMed/.test(await page.locator("main").innerText()) && (await page.inputValue("#email")) === "123.456.789-09", "a entrada pede o CPF e a senha do VittaMed (CPF com máscara)");
     await page.fill("#senha", "senha-errada");
     await page.click("button[type=submit]");
     await page.waitForTimeout(2500);

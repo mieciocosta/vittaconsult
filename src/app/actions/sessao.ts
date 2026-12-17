@@ -1,6 +1,7 @@
 "use server";
 
 import bcrypt from "bcryptjs";
+import { acharSemLigacaoPeloNome } from "@/lib/equipe";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { criarSessao, encerrarSessao, sessaoAtual, senhasPadrao } from "@/lib/auth";
@@ -38,6 +39,7 @@ async function contaPeloVittamed(login: string, senha: string): Promise<{ id: st
   const sel = { id: true, ativo: true, senhaTrocadaEm: true, emailVittamed: true } as const;
   let aqui = cpf ? await prisma.usuario.findFirst({ where: { emailVittamed: cpf }, select: sel }) : null;
   if (!aqui && la.email) aqui = await prisma.usuario.findFirst({ where: { OR: [{ emailVittamed: la.email.toLowerCase() }, { email: la.email.toLowerCase() }] }, select: sel });
+  if (!aqui) aqui = await acharSemLigacaoPeloNome(la.nome);
   if (!aqui && DIRECAO_VITTAMED.test(la.perfil ?? "")) {
     const masters = await prisma.usuario.findMany({ where: { papel: "MASTER", ativo: true, emailVittamed: null }, select: sel });
     if (masters.length === 1) aqui = masters[0];

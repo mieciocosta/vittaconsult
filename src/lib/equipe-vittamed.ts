@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { acharSemLigacaoPeloNome } from "./equipe";
 import { randomBytes } from "node:crypto";
 import { prisma } from "./prisma";
 import { listarUsuarios, type UsuarioVittamed } from "./vittamed";
@@ -56,6 +57,7 @@ export async function importarEquipeDoVittamed(): Promise<ResumoEquipe> {
     const sel = { id: true, ativo: true, emailVittamed: true, importadoDe: true, papel: true } as const;
     let aqui = cpf ? await prisma.usuario.findFirst({ where: { emailVittamed: cpf }, select: sel }) : null;
     if (!aqui && email.includes("@")) aqui = await prisma.usuario.findFirst({ where: { OR: [{ email }, { emailVittamed: email }] }, select: sel });
+    if (!aqui) aqui = await acharSemLigacaoPeloNome(u.nome);
     const liga = cpf || (email.includes("@") ? email : null);
     // a direção de lá (admin) sem ligação casa com a ÚNICA conta MASTER daqui ainda sem ligação (a mesma régua do login): nunca vira um acesso a mais
     if (!aqui && papelDe(u.perfil) === "GESTAO" && /^(admin|master|dire)/.test((u.perfil ?? "").toLowerCase())) {

@@ -13,8 +13,9 @@ export async function register() {
     const { migrar } = await import("@/lib/migrar");
     await migrar();
     console.log("[vittaconsult] schema verificado");
-    const { garantirEquipeInicial } = await import("@/lib/equipe");
+    const { garantirEquipeInicial, garantirContaDanielle } = await import("@/lib/equipe");
     await garantirEquipeInicial();
+    await garantirContaDanielle().catch((e) => console.error("[vittaconsult] conta da Danielle:", e instanceof Error ? e.message : e));
     // O conversor de audio (ffmpeg) tem de existir: sem ele nenhum audio
     // gravado sai pro WhatsApp. Confere uma vez, por tras.
     // 🧪 modo de teste (VITTACONSULT_DEMO=true): clientes ficticios e a Meta fingida
