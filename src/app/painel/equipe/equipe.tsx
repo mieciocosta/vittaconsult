@@ -46,7 +46,7 @@ export default function Equipe({ euId, equipe, pontePronta = false }: { euId: st
           <p className="text-[15px] font-semibold text-carvao-900">✅ {mostrar.ok}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <code className="rounded-xl bg-preenche px-4 py-2 text-[20px] font-bold tracking-wide text-carvao-900">{mostrar.provisoria}</code>
-            <button type="button" className="botao-secundario" onClick={() => { navigator.clipboard?.writeText(`VittaConsult\nEntrar: ${location.origin}/login\nE-mail: ${mostrar.email}\nSenha provisória: ${mostrar.provisoria}\n(no 1º acesso você cria a sua senha)`); avisar("Copiado pra mandar no WhatsApp"); }}>Copiar o acesso</button>
+            <button type="button" className="botao-secundario" onClick={() => { navigator.clipboard?.writeText(`VittaHub Terapias e Consultas\nEntrar: ${location.origin}/login\nE-mail: ${mostrar.email}\nSenha provisória: ${mostrar.provisoria}\n(no 1º acesso você cria a sua senha)`); avisar("Copiado pra mandar no WhatsApp"); }}>Copiar o acesso</button>
             <button type="button" className="botao-fantasma" onClick={() => setProvisoria(null)}>Fechar</button>
           </div>
           <p className="mt-2 text-[12px] text-carvao-500">Essa senha não fica guardada: fechou, não aparece mais. Se perder, gere outra.</p>

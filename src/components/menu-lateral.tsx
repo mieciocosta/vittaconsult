@@ -140,13 +140,13 @@ export default function MenuLateral({
           não está redondo"): a cara do sistema também no celular; some com a conversa aberta */}
       {!conversaAberta ? (
         <header className="vc-topo-cel sticky top-0 z-30 flex items-center gap-3 px-4 pb-2.5 pt-[max(10px,env(safe-area-inset-top,0px))] lg:hidden" data-testid="topo-celular">
-          <Link href="/painel/conversas" className="flex min-w-0 items-center gap-2.5" aria-label="VittaConsult, da Vittalis Saúde">
+          <Link href="/painel/conversas" className="flex min-w-0 items-center gap-2.5" aria-label="VittaHub Terapias e Consultas, da Vittalis Saúde">
             <span className="vc-diamante flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]">
               <Image src="/marca/icone-branco.png" alt="" width={128} height={128} className="h-5 w-5" />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block text-[15px] font-extrabold tracking-[-0.02em] text-white">VittaConsult</span>
-              <span className="block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#efd9a8]">Consultas e Terapias</span>
+              <span className="block text-[15px] font-extrabold tracking-[-0.02em] text-white">VittaHub</span>
+              <span className="block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#efd9a8]">Terapias e Consultas</span>
             </span>
           </Link>
           <span className="ml-auto flex items-center gap-2">
@@ -158,7 +158,7 @@ export default function MenuLateral({
       <aside className={`vc-aside vc-menu-vh sticky top-0 hidden h-dvh shrink-0 flex-col pb-3 pt-3 lg:flex ${recolhido ? "w-[76px] px-2.5" : "w-[17rem] px-3"}`} data-recolhido={recolhido ? "1" : "0"} data-testid="menu-lateral">
         {recolhido ? (
           <div className="mb-3 flex flex-col items-center gap-2">
-            <Link href="/painel/conversas" className="vc-diamante flex h-11 w-11 items-center justify-center rounded-[14px]" aria-label="VittaConsult">
+            <Link href="/painel/conversas" className="vc-diamante flex h-11 w-11 items-center justify-center rounded-[14px]" aria-label="VittaHub Terapias e Consultas">
               <Image src="/marca/icone-branco.png" alt="" width={128} height={128} priority className="h-7 w-7" />
             </Link>
             <Avatar nome={nome} cor="#0a9ea8" tamanho={38} />
@@ -180,13 +180,13 @@ export default function MenuLateral({
                 <button className="vc-menu-bt" title="Sair" aria-label="Sair"><Icone nome="sair" className="h-[17px] w-[17px]" /></button>
               </form>
             </div>
-            <Link href="/painel/conversas" data-testid="marca" className="vc-menu-marca mb-2 flex items-center gap-3 rounded-[16px] px-3 py-2.5" aria-label="VittaConsult, da Vittalis Saúde">
+            <Link href="/painel/conversas" data-testid="marca" className="vc-menu-marca mb-2 flex items-center gap-3 rounded-[16px] px-3 py-2.5" aria-label="VittaHub Terapias e Consultas, da Vittalis Saúde">
               <span className="vc-diamante flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]">
                 <Image src="/marca/icone-branco.png" alt="" width={128} height={128} priority className="h-6 w-6" />
               </span>
               <span className="min-w-0">
-                <span className="block text-[15px] font-extrabold tracking-[-0.02em] text-white">VittaConsult</span>
-                <span className="block text-[11px] font-medium text-white/70">Consultas e Terapias</span>
+                <span className="block text-[15px] font-extrabold tracking-[-0.02em] text-white">VittaHub</span>
+                <span className="block text-[11px] font-medium text-white/70">Terapias e Consultas</span>
               </span>
             </Link>
           </>

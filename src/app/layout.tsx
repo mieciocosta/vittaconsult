@@ -3,9 +3,9 @@ import { cookies } from "next/headers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "VittaConsult — Atendimento de consultas e terapias", template: "%s · VittaConsult" },
+  title: { default: "VittaHub Terapias e Consultas — Vittalis Saúde", template: "%s · VittaHub Terapias e Consultas" },
   description: "O CRM de WhatsApp do setor de Consultas e Terapias da Vittalis Saúde.",
-  applicationName: "VittaConsult",
+  applicationName: "VittaHub Terapias e Consultas",
   icons: {
     icon: [
       { url: "/app/favicon-32.png", sizes: "32x32", type: "image/png" },
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/app/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  appleWebApp: { capable: true, title: "VittaConsult", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "VittaHub Terapias", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 

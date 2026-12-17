@@ -19,7 +19,7 @@ export default async function PaginaFicha({ searchParams }: { searchParams: Prom
         <h1 className="mt-1 text-[24px] font-bold tracking-[-0.02em] text-carvao-900">Não consegui entrar já logado no VittaMed</h1>
         <p className="mt-2 text-[14px] text-carvao-700">
           {semConta
-            ? <>O VittaMed não achou a sua conta pelo login usado. Lá se entra pelo <b>CPF</b>: a direção escreve o seu CPF em <b>Equipe → 🩺 Login no VittaMed</b> (aqui no VittaConsult) e a ficha passa a abrir logada. Também vale pôr o e-mail <b>{s.email}</b> na sua conta de lá (Usuários, no VittaMed).</>
+            ? <>O VittaMed não achou a sua conta pelo login usado. Lá se entra pelo <b>CPF</b>: a direção escreve o seu CPF em <b>Equipe → 🩺 Login no VittaMed</b> (aqui no VittaHub Terapias e Consultas) e a ficha passa a abrir logada. Também vale pôr o e-mail <b>{s.email}</b> na sua conta de lá (Usuários, no VittaMed).</>
             : token
               ? <>O VittaMed recusou a chave da ponte. A variável <code className="rounded bg-preenche px-1">INTEGRACAO_TOKEN</code> precisa ser a MESMA nos dois projetos do Railway.</>
               : <>O VittaMed respondeu: <b>{m || "sem detalhe"}</b>.</>}

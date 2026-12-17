@@ -85,7 +85,7 @@ export default function Gravador({ onEnviar, onCancelar }: { onEnviar: (blob: Bl
     return (
       <div className="flex items-center gap-3 rounded-2xl bg-rose-500/10 px-4 py-3 text-sm text-rose-700">
         <Icone nome="alerta" className="h-5 w-5" />
-        <span className="flex-1">Não consegui usar o microfone. Libere o microfone pro VittaConsult nas permissões do navegador.</span>
+        <span className="flex-1">Não consegui usar o microfone. Libere o microfone pro VittaHub Terapias e Consultas nas permissões do navegador.</span>
         <button type="button" onClick={onCancelar} className="font-semibold">Fechar</button>
       </div>
     );
