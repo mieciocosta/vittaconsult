@@ -86,8 +86,8 @@ export default async function PaginaLogin() {
         <div className="vc-surge w-full max-w-[440px]">
           <div className="vc-vm-cartao-acesso rounded-[28px] px-7 py-8 sm:px-10 sm:py-10">
             <div className="flex items-center justify-between">
-              <Image src="/marca/logo-vertical-colorida.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-claro h-11 w-auto object-contain" />
-              <Image src="/marca/logo-vertical-branco.png" alt="" width={720} height={218} className="logo-escuro h-11 w-auto object-contain" />
+              <Image src="/marca/logo-vertical-colorida.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-claro h-9 w-auto object-contain" />
+              <Image src="/marca/logo-vertical-branco.png" alt="" width={720} height={218} className="logo-escuro h-9 w-auto object-contain" />
               <span className="vc-vm-seguro inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em]">
                 <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>
                 Acesso seguro
