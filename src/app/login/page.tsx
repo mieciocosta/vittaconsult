@@ -5,7 +5,7 @@ import FormularioLogin from "./formulario";
 import Saudacao from "./saudacao";
 import { BotaoInstalarApp } from "@/components/instalar-app";
 
-export const metadata = { title: "Entrar — VittaConsult" };
+export const metadata = { title: "Entrar — VittaHub Terapias e Consultas" };
 
 /* A entrada nas cores e no desenho do início do VittaMed (16/12, o dono: "deixa o design
    parecido com o design de cores, com o início do VittaMed"): à esquerda a identidade em
@@ -69,7 +69,7 @@ export default async function PaginaLogin() {
           <div className="flex items-center justify-between gap-4">
             <Image src="/marca/logo-vertical-branco.png" alt="Vittalis Saúde" width={720} height={218} priority className="h-11 w-auto object-contain lg:h-14 xl:h-16" />
             <span className="hidden items-center gap-2 rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.22em] sm:inline-flex" style={{ background: "rgba(201,162,39,.10)", border: "1px solid rgba(233,207,154,.38)", color: "#efd9a8" }}>
-              <span style={{ letterSpacing: 0 }}>✦</span> VittaConsult
+              <span style={{ letterSpacing: 0 }}>✦</span> VittaHub Terapias e Consultas
             </span>
           </div>
 
@@ -111,7 +111,7 @@ export default async function PaginaLogin() {
       <section className="vc-vm-acesso relative flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
         <div className="vc-surge w-full max-w-[440px]">
           <div className="vc-vm-cartao-acesso relative rounded-[28px] px-7 py-8 sm:px-10 sm:py-10">
-            <span aria-hidden className="vc-monograma">VC</span>
+            <span aria-hidden className="vc-monograma">VH</span>
             <div className="flex items-center justify-between">
               <Image src="/marca/logo-vertical-colorida.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-claro h-9 w-auto object-contain" />
               <Image src="/marca/logo-vertical-branco.png" alt="" width={720} height={218} className="logo-escuro h-9 w-auto object-contain" />
@@ -122,7 +122,7 @@ export default async function PaginaLogin() {
             </div>
             <div className="mt-6 h-px" style={{ background: "linear-gradient(90deg, rgba(201,162,39,.55), rgba(201,162,39,0))" }} />
             <Saudacao />
-            <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-carvao-900 sm:text-[30px]">Boas-vindas ao VittaConsult</h1>
+            <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-carvao-900 sm:text-[30px]">Boas-vindas ao VittaHub Terapias e Consultas</h1>
             <p className="mb-7 mt-2 text-[14.5px] text-carvao-500">Entre com o seu CPF e a sua senha do VittaMed para abrir as suas conversas.</p>
             <FormularioLogin />
             <BotaoInstalarApp />

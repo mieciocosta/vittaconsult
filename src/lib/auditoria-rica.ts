@@ -13,7 +13,7 @@ import { codigoCliente, nomeDeExibicao } from "./permissoes";
  * dias) e o aparelho. So a direcao le. Nunca texto de mensagem nem telefone.
  */
 export const ROTULOS: Record<string, string> = {
-  login: "entrou no VittaConsult",
+  login: "entrou no VittaHub Terapias e Consultas",
   logout: "saiu",
   login_falhou: "tentou entrar e errou a senha",
   senha_trocada: "trocou a própria senha",

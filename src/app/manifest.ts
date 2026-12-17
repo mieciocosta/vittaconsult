@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "VittaConsult · Vittalis Saúde",
-    short_name: "VittaConsult",
+    name: "VittaHub Terapias e Consultas · Vittalis Saúde",
+    short_name: "VittaHub Terapias",
     description: "O CRM de WhatsApp do setor de Consultas e Terapias.",
     lang: "pt-BR",
     start_url: "/painel/conversas?origem=app",

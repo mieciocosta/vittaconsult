@@ -34,7 +34,7 @@ export function BotaoInstalarApp() {
   return (
     <div id="instalar-app" className="mt-4">
       <button type="button" onClick={instalar} className="vc-instalar flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold">
-        📲 Instalar o aplicativo VittaConsult
+        📲 Instalar o aplicativo VittaHub Terapias e Consultas
       </button>
       {ajuda ? (
         <div className="vc-instalar-ajuda mt-2 rounded-xl p-3 text-[12.5px] leading-relaxed">

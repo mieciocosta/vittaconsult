@@ -17,7 +17,7 @@ export default async function PaginaEquipe() {
   });
   return (
     <main className="mx-auto w-full max-w-[1100px] flex-1 px-4 pb-[calc(120px+env(safe-area-inset-bottom,0px))] pt-5 lg:px-7 lg:pb-12">
-      <TituloSecao titulo="Equipe" descricao="Quem entra no VittaConsult, com que papel e em que setor. Quem vem do VittaMed entra com o CPF e a senha de lá; quem você cria aqui recebe uma senha provisória, que aparece uma vez." />
+      <TituloSecao titulo="Equipe" descricao="Quem entra no VittaHub Terapias e Consultas, com que papel e em que setor. Quem vem do VittaMed entra com o CPF e a senha de lá; quem você cria aqui recebe uma senha provisória, que aparece uma vez." />
       <Equipe euId={s.id} pontePronta={pontePronta()} equipe={equipe.map((u) => ({ ...u, criadoEm: u.criadoEm.toISOString(), senhaTrocada: !!u.senhaTrocadaEm, conversas: u._count.conversas }))} />
     </main>
   );

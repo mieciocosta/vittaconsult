@@ -84,7 +84,7 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
     const volta = () => {
       if (document.visibilityState === "visible") {
         naoVistas.current = 0;
-        document.title = "Conversas · VittaConsult";
+        document.title = "Conversas · VittaHub Terapias e Consultas";
       }
     };
     document.addEventListener("visibilitychange", volta);
@@ -173,7 +173,7 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
         tocarChegada();
         if (document.visibilityState === "hidden") {
           naoVistas.current += 1;
-          document.title = `(${naoVistas.current}) Nova mensagem · VittaConsult`;
+          document.title = `(${naoVistas.current}) Nova mensagem · VittaHub Terapias e Consultas`;
         }
       }
       if (conversaId === abertaRef.current) {

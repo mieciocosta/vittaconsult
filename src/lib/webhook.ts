@@ -124,7 +124,7 @@ async function traduzir(m: Msg, contatos: Valor["contacts"], eco: boolean): Prom
     }
     default:
       console.log(`[vittaconsult] tipo de mensagem desconhecido: ${m.type}`);
-      return { ...base, tipo: "NAO_SUPORTADA", texto: `ℹ️ Mensagem de um tipo que o VittaConsult ainda não mostra (${m.type}). Veja no celular da clínica.` };
+      return { ...base, tipo: "NAO_SUPORTADA", texto: `ℹ️ Mensagem de um tipo que o VittaHub Terapias e Consultas ainda não mostra (${m.type}). Veja no celular da clínica.` };
   }
 }
 
