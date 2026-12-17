@@ -123,6 +123,16 @@ async function entrar(page) {
     await page.waitForFunction(() => [...document.querySelectorAll("aside .vc-tag")].some((t) => t.textContent === "Proposta"), null, { timeout: 8000 });
     confere(true, "a etapa aparece na linha da lista");
     await page.screenshot({ path: path.join(FOTOS, "a0-etapas.png") });
+    // 🎯 igual ao VittaHub: fileira Pra fechar (escreve na caixa, nada sai) e a 3ª aba Clientes em Potencial
+    await page.click("[data-testid=pra-fechar] button[aria-label='Oferecer plano']");
+    confere(/Plano Terapêutico|acompanhamento contínuo/.test(await page.inputValue("textarea")), "🎯 Pra fechar: Plano escreve o convite na caixa (nada enviado)");
+    await page.fill("textarea", "");
+    await page.click("[data-testid=aba-potencial]");
+    await page.waitForSelector("[data-testid=lista-potencial]", { timeout: 15000 });
+    confere(await page.locator("[data-testid=lista-potencial] .vc-linha").count() >= 1, "3ª aba Clientes em Potencial mostra a lista dentro das conversas");
+    await page.click("[data-testid=aba-leads]");
+    await page.waitForSelector("[data-testid=lista-potencial]", { state: "detached" });
+    confere(true, "volta pra Central de Leads");
 
     // 📅 cartão de agendamento: chega preenchido com o retorno do Theo, vai pra caixa, a atendente envia
     await page.click("button[aria-label='Cartão de agendamento']");

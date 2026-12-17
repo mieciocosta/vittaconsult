@@ -9,6 +9,7 @@ import { rotuloEtapa } from "@/lib/etapas";
 import { Avatar } from "../ui";
 import { avisar } from "../ilha";
 import ConversaAberta from "./conversa";
+import ListaPotencial from "./lista-potencial";
 import { quandoCurto } from "@/lib/datas";
 import { acordarSom, escolherTom, ligarSom, ouvirTom, somLigado, tocarChegada, tomEscolhido, TONS, type Tom } from "@/lib/som";
 
@@ -35,7 +36,18 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
   const abertaId = params.get("c");
   const supervisiona = eu.papel === "SUPERVISAO" || eu.papel === "GESTAO" || eu.papel === "MASTER";
 
-  const [caixa, setCaixa] = useState<Caixa>("leads");
+  const [caixa, setCaixaBruta] = useState<Caixa>("leads");
+  // 🎯 3ª aba igual à do VittaHub: Clientes em Potencial dentro da lista (lista própria, lib/potenciais)
+  const [verPot, setVerPot] = useState(false);
+  const [totalPot, setTotalPot] = useState<number | null>(null);
+  // o número da aba aparece mesmo antes de abrir (relê a cada 5 min; a lista é a mesma régua)
+  useEffect(() => {
+    const ler = () => pedir<{ itens: unknown[] }>("/api/potenciais").then((r) => setTotalPot(r.itens.length)).catch(() => {});
+    const t = setTimeout(ler, 1500);
+    const i = setInterval(() => document.visibilityState === "visible" && ler(), 300000);
+    return () => { clearTimeout(t); clearInterval(i); };
+  }, []);
+  const setCaixa = (c: Caixa) => { setVerPot(false); setCaixaBruta(c); };
   const [busca, setBusca] = useState("");
   const [lista, setLista] = useState<Conversa[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -251,9 +263,9 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
             <BotaoIcone icone="volta" dica="Atualizar a lista" onClick={() => { recarregarLista(); recarregarContagem(); }} />
           </div>
           {demo ? <p className="mt-1.5 rounded-[10px] bg-roxo/10 px-3 py-1.5 text-[12px] font-medium text-roxo">🧪 Modo de teste: clientes fictícios e a Meta simulada. Nada sai pra WhatsApp nenhum.</p> : null}
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {([["leads", "📥", "Central de Leads", "Leads", contagem.leads], ["minhas", "💼", "Minha Carteira", "Carteira", contagem.minhas]] as const).map(([k, ic, r, curto, n]) => (
-              <button key={k} type="button" onClick={() => setCaixa(k)} aria-pressed={caixa === k} className={`vc-aba-vh ${caixa === k ? "sel" : ""}`} title={r}>
+          <div className="mt-3 grid grid-cols-3 gap-1.5">
+            {([["leads", "📥", "Central de Leads", "Leads", contagem.leads], ["potencial", "🎯", "Clientes em Potencial", "Potencial", totalPot ?? "·"], ["minhas", "💼", "Minha Carteira", "Carteira", contagem.minhas]] as const).map(([k, ic, r, curto, n]) => (
+              <button key={k} type="button" onClick={() => (k === "potencial" ? setVerPot(true) : setCaixa(k))} aria-pressed={k === "potencial" ? verPot : !verPot && caixa === k} className={`vc-aba-vh ${(k === "potencial" ? verPot : !verPot && caixa === k) ? "sel" : ""}`} title={r} data-testid={`aba-${k}`}>
                 <span aria-hidden>{ic}</span>
                 <span className="vc-aba-rotulo min-w-0 flex-1 truncate text-left">{r}</span>
                 <span className="vc-aba-curto min-w-0 flex-1 truncate text-left">{curto}</span>
@@ -285,7 +297,9 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
           ) : null}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto border-t border-separador pb-[calc(100px+env(safe-area-inset-bottom,0px))] lg:pb-0">
-          {carregando ? (
+          {verPot ? (
+            <ListaPotencial onTotal={setTotalPot} />
+          ) : carregando ? (
             <p className="px-3 py-10 text-center text-sm text-carvao-400">Carregando…</p>
           ) : !lista.length ? (
             <div className="px-6 py-14 text-center">

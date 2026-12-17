@@ -101,11 +101,12 @@ export default function Potenciais({ inicial, euId }: { inicial: ListaPotenciais
   return (
     <>
       {/* resumo no jeito dos widgets do iOS: número grande, rótulo curto, o escolhido acende */}
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+      {/* no celular os números correm de lado numa faixa só (antes eram 10 quadrados enchendo a tela) */}
+      <div className="mb-4 grid grid-cols-2 gap-2 max-sm:-mx-4 max-sm:flex max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-1 max-sm:[scrollbar-width:none] sm:grid-cols-5">
         {LADRILHOS.map((l) => (
-          <button key={l.f} type="button" title={l.dica} onClick={() => setFiltro(filtro === l.f ? "todos" : l.f)} aria-pressed={filtro === l.f} className={`vc-resumo ${filtro === l.f ? "sel" : ""}`} data-testid={`ladrilho-${l.f}`}>
+          <button key={l.f} type="button" title={l.dica} onClick={() => setFiltro(filtro === l.f ? "todos" : l.f)} aria-pressed={filtro === l.f} className={`vc-resumo max-sm:w-[128px] max-sm:shrink-0 ${filtro === l.f ? "sel" : ""}`} data-testid={`ladrilho-${l.f}`}>
             <span className="text-[22px] font-bold leading-none tabular-nums">{n(l.f)}</span>
-            <span className="mt-1.5 block truncate text-[12px] font-medium opacity-75">{l.r}</span>
+            <span className="mt-1.5 block truncate text-[12px] font-medium leading-tight opacity-75 max-sm:whitespace-normal">{l.r}</span>
           </button>
         ))}
       </div>

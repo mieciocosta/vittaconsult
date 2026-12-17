@@ -82,6 +82,8 @@ export default async function PaginaLogin() {
             <div className="mt-5 hidden h-px w-20 lg:block" style={{ background: "linear-gradient(90deg, #e9cf9a, rgba(233,207,154,0))" }} />
             <p className="mt-4 hidden max-w-md text-[15px] font-light lg:block leading-relaxed text-white/75 lg:text-[17px] xl:text-[19px]">Cada conversa é o começo do cuidado de uma família.</p>
 
+            {/* no celular os cartões somem; a conversa ao vivo fica (é o que diferencia o VittaConsult) */}
+            <div className="vc-ao-vivo-cel mt-5 max-w-[420px] lg:hidden"><ConversaAoVivo /></div>
             <div className="vc-vm-servicos mt-10 hidden gap-3 lg:grid lg:grid-cols-3 xl:gap-4">
               {GRUPOS.map((g) => (
                 <div key={g.titulo} className="vc-vm-cartao rounded-2xl" style={{ background: "linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.03))", border: "1px solid rgba(255,255,255,.10)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.08)" }}>

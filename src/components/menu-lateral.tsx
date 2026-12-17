@@ -136,6 +136,25 @@ export default function MenuLateral({
       {/* 💚 o menu do VittaHub (16/12, o dono: "deixar igual ao VittaHub, ainda melhor em tudo"):
           verde-petróleo com o diamante em fio ao fundo, você no alto com os atalhos (senha, tema,
           sair, recolher), as telas em branco com o quadradinho colorido e o quadro "Leads de hoje" no pé */}
+      {/* celular: a barra azul-marinho do topo do VittaMed (16/12, o dono: "fora e dentro", "pelo link
+          não está redondo"): a cara do sistema também no celular; some com a conversa aberta */}
+      {!conversaAberta ? (
+        <header className="vc-topo-cel sticky top-0 z-30 flex items-center gap-3 px-4 pb-2.5 pt-[max(10px,env(safe-area-inset-top,0px))] lg:hidden" data-testid="topo-celular">
+          <Link href="/painel/conversas" className="flex min-w-0 items-center gap-2.5" aria-label="VittaConsult, da Vittalis Saúde">
+            <span className="vc-diamante flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]">
+              <Image src="/marca/icone-branco.png" alt="" width={128} height={128} className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[15px] font-extrabold tracking-[-0.02em] text-white">VittaConsult</span>
+              <span className="block text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#efd9a8]">Consultas e Terapias</span>
+            </span>
+          </Link>
+          <span className="ml-auto flex items-center gap-2">
+            {leadsHoje ? <span className="vc-topo-leads" title="Leads de hoje">📥 {leadsHoje.total}</span> : null}
+            <Avatar nome={nome} cor="#00a9ce" tamanho={34} />
+          </span>
+        </header>
+      ) : null}
       <aside className={`vc-aside vc-menu-vh sticky top-0 hidden h-dvh shrink-0 flex-col pb-3 pt-3 lg:flex ${recolhido ? "w-[76px] px-2.5" : "w-[17rem] px-3"}`} data-recolhido={recolhido ? "1" : "0"} data-testid="menu-lateral">
         {recolhido ? (
           <div className="mb-3 flex flex-col items-center gap-2">
@@ -195,12 +214,12 @@ export default function MenuLateral({
       {/* celular: capsula de vidro */}
       <nav
         aria-label="Telas"
-        className={`vidro fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-[max(16px,env(safe-area-inset-left,0px))] right-[max(16px,env(safe-area-inset-right,0px))] z-40 grid h-16 rounded-[32px] p-1 shadow-[0_12px_34px_-10px_rgb(0_0_0/0.28),inset_0_0_0_0.5px_rgb(255_255_255/0.45)] transition duration-300 ease-mola lg:hidden ${conversaAberta ? "pointer-events-none translate-y-24 opacity-0" : ""}`}
+        className={`vidro vc-capsula fixed bottom-[calc(14px+env(safe-area-inset-bottom,0px))] left-[max(16px,env(safe-area-inset-left,0px))] right-[max(16px,env(safe-area-inset-right,0px))] z-40 grid h-16 rounded-[32px] p-1 shadow-[0_12px_34px_-10px_rgb(0_0_0/0.28),inset_0_0_0_0.5px_rgb(255_255_255/0.45)] transition duration-300 ease-mola lg:hidden ${conversaAberta ? "pointer-events-none translate-y-24 opacity-0" : ""}`}
         style={{ gridTemplateColumns: `repeat(${colunas}, minmax(0, 1fr))` }}
       >
         <i
           aria-hidden
-          className="absolute bottom-1 left-1 top-1 rounded-[28px] bg-vitta-500/15 transition-transform duration-500 ease-mola"
+          className="vc-capsula-sel absolute bottom-1 left-1 top-1 rounded-[28px] bg-vitta-500/15 transition-transform duration-500 ease-mola"
           style={{ width: `calc((100% - 8px) / ${colunas})`, transform: `translateX(${indice * 100}%)` }}
         />
         {abas.map((a) => (

@@ -17,11 +17,20 @@ import { corDoNome, pedir, ROTULO_SETOR, type Conversa, type Eu, type Familia, t
 import FaixaFamilia from "./faixa-familia";
 import FolhaCartao from "./folha-cartao";
 import AnuncioDestaque from "./anuncio-destaque";
-import { mensagemEndereco } from "@/lib/cartao";
+import { INSTAGRAM, mensagemEndereco } from "@/lib/cartao";
 import { tocarEnvio } from "@/lib/som";
 import { Campo, Escolhas } from "@/components/formulario";
 import { LIMITE } from "@/lib/limites";
 import { ETAPAS } from "@/lib/etapas";
+
+/* 🎯 Pra fechar: textos que a atendente pode mudar antes de enviar (sem R$, sem travessão) */
+const MSG_SITE = "🌐 Conheça a Vittalis Saúde, nossos atendimentos e a nossa equipe: https://www.vittalissaude.com.br";
+function convitePlano(c: { nome: string; setor: string | null }) {
+  const nome = c.nome.startsWith("Cliente VC-") ? "" : `, ${c.nome.split(" ")[0]}`;
+  if (c.setor === "CONSULTAS")
+    return `Olá${nome}! 💙 Além da consulta, temos o acompanhamento contínuo com a nossa equipe, pra cuidar do seu pequeno de perto e com prioridade na agenda. Posso te explicar como funciona?`;
+  return `Olá${nome}! 💙 Pra que o desenvolvimento do seu pequeno avance de verdade, a gente indica o nosso Plano Terapêutico: sessões fixas na semana, com a mesma profissional e acompanhamento de perto da evolução. Posso te mostrar como fica a rotina?`;
+}
 
 /* recados prontos da transferência: o comum vira toque, o resto se escreve */
 const RECADOS = ["Quer horário de manhã", "Quer horário à tarde", "Já mandei os valores", "Pediu pra ligar", "Está decidindo com a família"];
@@ -182,6 +191,12 @@ export default function ConversaAberta({
   const esperandoTxt = esperandoMin === null ? "" : esperandoMin < 60 ? `${esperandoMin} min` : esperandoMin < 1440 ? `${Math.floor(esperandoMin / 60)} h` : `${Math.floor(esperandoMin / 1440)} d`;
   const telDiscar = conversa.telefone.includes("•") ? "" : conversa.telefone.replace(/\D/g, "");
 
+  // os atalhos ESCREVEM na caixa (somam ao que já estava escrito); a atendente confere e envia
+  const escrever = (t: string) => {
+    setTexto((v) => (v.trim() && t !== "/" ? `${v.trimEnd()}\n\n${t}` : t));
+    caixa.current?.focus();
+  };
+
   const podeGerir = eu.papel === "MASTER" || eu.papel === "GESTAO" || conversa.minha || (eu.papel === "SUPERVISAO" && (!conversa.setor || eu.setores.includes(conversa.setor)));
 
   // grupos por dia, com a pilula de data
@@ -294,11 +309,19 @@ export default function ConversaAberta({
       <footer className="vidro border-t border-separador px-2 pb-[max(8px,env(safe-area-inset-bottom,0px))] pt-2 lg:px-4">
         {/* atalhos que ESCREVEM na caixa (nada sai sozinho): o cartão oficial e o endereço, da mesma fonte */}
         {!nota && !conversa.optOut && janelaAberta ? (
-          <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
-            {/* atalhos curtos no jeito do iOS (16/12): ícone + uma palavra; o nome inteiro fica na dica */}
-            <button type="button" onClick={() => setFolha("cartao")} title="Cartão de agendamento" aria-label="Cartão de agendamento" className="vc-atalho"><Icone nome="calendario" className="h-4 w-4" />Agendar</button>
-            <button type="button" onClick={() => { setTexto(mensagemEndereco()); caixa.current?.focus(); }} title="Pôr o endereço da clínica na caixa" aria-label="Endereço" className="vc-atalho"><Icone nome="pino" className="h-4 w-4" />Endereço</button>
-            {respostas.length ? <button type="button" onClick={() => { setTexto("/"); caixa.current?.focus(); }} title="Respostas prontas da clínica" aria-label="Respostas prontas" className="vc-atalho"><Icone nome="conversa" className="h-4 w-4" />Respostas</button> : null}
+          <div className="vc-pra-fechar mb-2" data-testid="pra-fechar">
+            {/* 🎯 Pra fechar, igual ao VittaHub (16/12, "é pra ficar igual ao VittaHub"): ligar, oferecer o plano,
+                agendar, endereço, site, Instagram e as respostas prontas. Tudo ESCREVE na caixa; nada sai sozinho. */}
+            <span className="vc-pra-fechar-rot">🎯 Pra fechar</span>
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+              {telDiscar ? <a href={`tel:+${telDiscar}`} title="Ligar pro cliente: sem ligação não tem venda" aria-label="Ligar pro cliente" className="vc-atalho verde"><Icone nome="telefone" className="h-4 w-4" />Ligar</a> : null}
+              <button type="button" onClick={() => escrever(convitePlano(conversa))} title="Escrever na caixa o convite do Plano Terapêutico" aria-label="Oferecer plano" className="vc-atalho ouro"><Icone nome="diamante" className="h-4 w-4" />Plano</button>
+              <button type="button" onClick={() => setFolha("cartao")} title="Cartão de agendamento" aria-label="Cartão de agendamento" className="vc-atalho"><Icone nome="calendario" className="h-4 w-4" />Agendar</button>
+              <button type="button" onClick={() => escrever(mensagemEndereco())} title="Pôr o endereço da clínica na caixa" aria-label="Endereço" className="vc-atalho"><Icone nome="pino" className="h-4 w-4" />Endereço</button>
+              <button type="button" onClick={() => escrever(MSG_SITE)} title="Pôr o link do site na caixa" aria-label="Enviar site" className="vc-atalho"><Icone nome="compartilhar" className="h-4 w-4" />Site</button>
+              <button type="button" onClick={() => escrever(INSTAGRAM)} title="Pôr o Instagram da clínica na caixa" aria-label="Enviar Instagram" className="vc-atalho"><Icone nome="camera" className="h-4 w-4" />Instagram</button>
+              {respostas.length ? <button type="button" onClick={() => escrever("/")} title="Respostas prontas da clínica" aria-label="Respostas prontas" className="vc-atalho"><Icone nome="conversa" className="h-4 w-4" />Respostas</button> : null}
+            </div>
           </div>
         ) : null}
         {conversa.optOut ? (

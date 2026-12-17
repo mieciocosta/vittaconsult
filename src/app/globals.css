@@ -1023,3 +1023,41 @@ textarea.campo { min-height: 72px; line-height: 1.4; }
   :root:not([data-theme="light"]) .vc-campo-ico > input.campo:focus { background: var(--color-preenche); box-shadow: inset 0 0 0 1px #00a9ce, 0 0 0 4px rgba(0,169,206,.18); }
 }
 .vc-monograma { font-size: 40px; right: 18px; bottom: 10px; letter-spacing: -3px; }
+/* a conversa ao vivo no celular: mais baixa, sem a 3ª mensagem */
+@media (max-width: 1023px) {
+  .vc-ao-vivo-cel .vc-vm-cartao { padding: 14px 14px 12px; }
+  .vc-ao-vivo-cel .vc-mini { font-size: 13px; }
+  .vc-ao-vivo-cel .vc-mini.b3 { display: none; }
+}
+
+/* ═══ CELULAR NA CARA DO VITTAMED (16/12, o dono: "fora e dentro", "pelo link não está redondo") ═══
+   no celular o menu azul não existe (é a cápsula de baixo): a barra de cima ganha o azul-marinho da
+   barra do VittaMed com o fio turquesa e lilás, e a cápsula de baixo vira vidro azul-marinho. */
+.vc-topo-cel {
+  background: linear-gradient(100deg, #12465f 0%, #1b5e7d 45%, #17708f 100%);
+  box-shadow: 0 6px 24px -10px rgba(10,40,60,.55);
+}
+.vc-topo-cel::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(0,212,255,.55) 30%, rgba(167,139,250,.45) 70%, transparent); }
+.vc-topo-leads { border-radius: 999px; padding: 4px 9px; font-size: 12px; font-weight: 700; color: #fff; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(233,207,154,.38); }
+.vc-capsula.vidro {
+  background: linear-gradient(100deg, rgba(18,70,95,.92), rgba(27,94,125,.92) 50%, rgba(23,112,143,.92)) !important;
+  -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px);
+  box-shadow: 0 14px 34px -10px rgba(10,40,60,.55), inset 0 1px 0 rgba(255,255,255,.18), 0 0 0 1px rgba(0,212,255,.22) !important;
+}
+.vc-capsula a, .vc-capsula button { color: rgba(255,255,255,.72) !important; }
+.vc-capsula a[aria-current="page"], .vc-capsula button[aria-expanded="true"] { color: #fff !important; }
+.vc-capsula .vc-capsula-sel { background: rgba(255,255,255,.18) !important; box-shadow: inset 0 0 0 1px rgba(233,207,154,.35); }
+/* 🎯 a fileira Pra fechar (VittaHub) e a 3ª aba da lista */
+.vc-pra-fechar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vc-pra-fechar > div { min-width: 0; flex: 1; }
+.vc-pra-fechar-rot { flex-shrink: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #b8913a; }
+@media (max-width: 640px) { .vc-pra-fechar-rot { display: none; } }
+.vc-atalho.verde { color: #0f7d62; background: color-mix(in srgb, #14a37f 14%, transparent); }
+.vc-atalho.ouro { color: #8a6a1f; background: color-mix(in srgb, #e2c06b 24%, transparent); }
+[data-theme="dark"] .vc-atalho.verde { color: #5fd3a8; } [data-theme="dark"] .vc-atalho.ouro { color: #f0d38f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vc-atalho.verde { color: #5fd3a8; } :root:not([data-theme="light"]) .vc-atalho.ouro { color: #f0d38f; } }
+.vc-pot-faixa { margin: 0; padding: 9px 14px; font-size: 12.5px; color: var(--color-carvao-600); background: color-mix(in srgb, var(--color-vitta-500) 8%, transparent); border-bottom: 1px solid var(--color-separador); }
+.vc-linha-vh[data-alerta] { box-shadow: inset 3px 0 0 #e11d48; }
+/* 3 abas: abaixo de 600 px de lista, o nome curto (Leads, Potencial, Carteira) */
+@container (max-width: 599px) { .vc-lista .vc-aba-rotulo { display: none; } .vc-lista .vc-aba-curto { display: block; } }
+.vc-lista .vc-aba-vh { padding: 9px 9px; gap: 5px; }
