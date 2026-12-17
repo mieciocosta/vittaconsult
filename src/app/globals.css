@@ -957,3 +957,69 @@ textarea.campo { min-height: 72px; line-height: 1.4; }
 [data-theme="dark"] .vc-instalar, [data-theme="dark"] .vc-instalar-ajuda { background: rgba(0,169,206,.12); border-color: rgba(0,169,206,.35); color: #bfe9f5; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vc-instalar, :root:not([data-theme="light"]) .vc-instalar-ajuda { background: rgba(0,169,206,.12); border-color: rgba(0,169,206,.35); color: #bfe9f5; } }
 .vc-campo-ico > svg { width: 17px; height: 17px; }
+
+/* ═══ DETALHES PREMIUM SÓ DO VITTACONSULT (16/12, o dono: "coloca alguns detalhes premium para
+   diferenciar") ═══ a entrada é a do VittaMed; o que a distingue: a conversa ao vivo em vidro,
+   o brilho dourado que passa no título, o monograma VC gravado no cartão, a luz que corre no
+   botão e o selo do WhatsApp oficial. Tudo para com "reduzir movimento". */
+.vc-ouro-brilho {
+  background: linear-gradient(100deg, #f4e2b8 0%, #e2c06b 30%, #fff6dc 45%, #e2c06b 60%, #b8913a 100%);
+  background-size: 220% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: vc-ouro 2.6s cubic-bezier(.3,.6,.3,1) .9s both;
+}
+@keyframes vc-ouro { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.vc-ao-vivo {
+  background: linear-gradient(180deg, rgba(143,224,184,.10), rgba(255,255,255,.03));
+  border: 1px solid rgba(143,224,184,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 18px 40px -24px rgba(0,0,0,.6);
+}
+.vc-pulso { position: relative; width: 7px; height: 7px; border-radius: 999px; background: #25d366; flex-shrink: 0; display: inline-block; }
+.vc-pulso::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: vc-pulsa 2s ease-out infinite; }
+@keyframes vc-pulsa { from { transform: scale(1); opacity: .7; } to { transform: scale(2.8); opacity: 0; } }
+.vc-mini-chat { display: grid; gap: 7px; }
+.vc-mini { max-width: 92%; padding: 7px 10px; border-radius: 13px; font-size: clamp(11.5px, min(1.6vh, .82vw), 13.5px); line-height: 1.35; color: #fff; }
+.vc-mini.cliente { justify-self: start; background: rgba(255,255,255,.12); border-bottom-left-radius: 4px; }
+.vc-mini.clinica { justify-self: end; background: linear-gradient(135deg, rgba(0,169,206,.55), rgba(17,112,143,.65)); border-bottom-right-radius: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+.vc-mini-hora { display: block; margin-top: 2px; text-align: right; font-size: 10px; color: rgba(255,255,255,.6); }
+.vc-mini-hora b { color: #7fd8ff; font-weight: 700; letter-spacing: -1px; }
+.vc-digitando { display: inline-flex; gap: 4px; padding: 9px 12px; }
+.vc-digitando i { width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,.85); animation: vc-pontinho 1.2s ease-in-out infinite; }
+.vc-digitando i:nth-child(2) { animation-delay: .15s; }
+.vc-digitando i:nth-child(3) { animation-delay: .3s; }
+@keyframes vc-pontinho { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-3px); opacity: 1; } }
+/* as mensagens chegam uma a uma e a conversa recomeça a cada 10 s */
+.vc-mini.b1, .vc-mini.b2, .vc-mini.b3, .vc-mini.b4 { animation: vc-chega 10s cubic-bezier(.2,.8,.3,1.15) infinite both; }
+.vc-mini.b1 { animation-delay: .6s; } .vc-mini.b2 { animation-delay: 2s; } .vc-mini.b3 { animation-delay: 3.6s; } .vc-mini.b4 { animation-delay: 4.8s; }
+@keyframes vc-chega {
+  0% { opacity: 0; transform: translateY(8px) scale(.94); }
+  6%, 88% { opacity: 1; transform: none; }
+  96%, 100% { opacity: 0; transform: translateY(-4px); }
+}
+/* monograma VC gravado no canto do cartão, em ouro quase apagado */
+.vc-monograma {
+  position: absolute; right: 22px; bottom: 16px; font-family: Georgia, "Times New Roman", serif; font-style: italic;
+  font-size: 54px; line-height: 1; letter-spacing: -4px; pointer-events: none;
+  background: linear-gradient(160deg, rgba(226,192,107,.30), rgba(184,145,58,.10)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* fio dourado-turquesa no alto do cartão de acesso */
+.vc-vm-cartao-acesso::before { content: ""; position: absolute; left: 28px; right: 28px; top: -1px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #e2c06b 30%, #00a9ce 70%, transparent); opacity: .85; }
+/* a luz que corre pelo botão de entrar quando o mouse passa */
+.vc-vm-botao { overflow: hidden; }
+.vc-vm-botao::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 35%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-18deg); opacity: 0; }
+.vc-vm-botao:hover:not(:disabled)::after { animation: vc-luz .9s ease-out; }
+@keyframes vc-luz { from { left: -40%; opacity: 1; } to { left: 120%; opacity: 1; } }
+.vc-selo-meta { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #1e8737; }
+[data-theme="dark"] .vc-selo-meta { color: #5fd38a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vc-selo-meta { color: #5fd38a; } }
+@media (prefers-reduced-motion: reduce) {
+  .vc-ouro-brilho, .vc-mini, .vc-digitando i, .vc-pulso::after, .vc-vm-botao::after { animation: none !important; }
+  .vc-ouro-brilho { background-position: 0 0; }
+  .vc-mini { opacity: 1; transform: none; }
+}
+/* no escuro pelo aparelho (sem escolha de tema), os campos da entrada voltam ao escuro */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vc-campo-ico > input.campo { background: var(--color-preenche); box-shadow: none; }
+  :root:not([data-theme="light"]) .vc-campo-ico > input.campo:focus { background: var(--color-preenche); box-shadow: inset 0 0 0 1px #00a9ce, 0 0 0 4px rgba(0,169,206,.18); }
+}
+.vc-monograma { font-size: 40px; right: 18px; bottom: 10px; letter-spacing: -3px; }

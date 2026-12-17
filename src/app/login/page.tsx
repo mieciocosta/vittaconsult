@@ -14,8 +14,30 @@ export const metadata = { title: "Entrar — VittaConsult" };
 const GRUPOS = [
   { titulo: "Terapias", cor: "#c4a4f0", icone: "terapia", itens: ["Psicologia ABA", "Fonoaudiologia", "Terapia Ocupacional", "Psicologia clínica", "NeuroPsicologia", "Psicomotricidade"] },
   { titulo: "Consultas", cor: "#6fd3ea", icone: "consulta", itens: ["Pediatria", "NeuroPediatria", "Psiquiatria", "Dermatologia", "Nutrição"] },
-  { titulo: "Atendimento", cor: "#8fe0b8", icone: "conversa", itens: ["WhatsApp oficial da Meta", "Fila de leads da equipe", "Carteira de cada atendente", "Ficha do VittaMed à mão"] },
 ];
+
+/* O detalhe que é só do VittaConsult (16/12, o dono: "coloca alguns detalhes premium para
+   diferenciar"): no lugar do 3º cartão, uma conversa de WhatsApp acontecendo ao vivo, em vidro.
+   Texto de EXEMPLO, sem cliente de verdade; com "reduzir movimento", fica parada e inteira. */
+function ConversaAoVivo() {
+  return (
+    <div className="vc-vm-cartao vc-ao-vivo rounded-2xl" aria-hidden>
+      <div className="flex items-center gap-2.5">
+        <span className="vc-vm-ico grid place-items-center rounded-xl" style={{ background: "#8fe0b81f", border: "1px solid #8fe0b855" }}><IconeGrupo nome="conversa" cor="#8fe0b8" /></span>
+        <div className="min-w-0">
+          <p className="vc-vm-cartao-tit font-bold uppercase tracking-[0.14em] text-white">Atendimento</p>
+          <p className="flex items-center gap-1.5 text-[11px] text-white/60"><span className="vc-pulso" />WhatsApp oficial · ao vivo</p>
+        </div>
+      </div>
+      <div className="vc-mini-chat mt-3.5">
+        <p className="vc-mini b1 cliente">Oi! Tem horário pra fono essa semana? 🙏</p>
+        <p className="vc-mini b2 clinica">Tem sim! Quinta às 14h com a Dra. Ana 💙<span className="vc-mini-hora">14:02 <b>✓✓</b></span></p>
+        <p className="vc-mini b3 cliente">Perfeito, pode marcar!</p>
+        <p className="vc-mini b4 clinica vc-digitando"><i /><i /><i /></p>
+      </div>
+    </div>
+  );
+}
 
 function IconeGrupo({ nome, cor }: { nome: string; cor: string }) {
   const p = { fill: "none", stroke: cor, strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -55,7 +77,7 @@ export default async function PaginaLogin() {
             <p className="text-[11px] font-bold uppercase tracking-[0.3em]" style={{ color: "rgba(233,207,154,.8)" }}>Área da equipe de atendimento</p>
             <h2 className="vc-vm-titulo mt-2 text-[28px] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-[42px]">
               CRM de Consultas{" "}
-              <span style={{ background: "linear-gradient(100deg, #f4e2b8 0%, #e2c06b 45%, #b8913a 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>e Terapias</span>
+              <span className="vc-ouro-brilho">e Terapias</span>
             </h2>
             <div className="mt-5 hidden h-px w-20 lg:block" style={{ background: "linear-gradient(90deg, #e9cf9a, rgba(233,207,154,0))" }} />
             <p className="mt-4 hidden max-w-md text-[15px] font-light lg:block leading-relaxed text-white/75 lg:text-[17px] xl:text-[19px]">Cada conversa é o começo do cuidado de uma família.</p>
@@ -72,6 +94,7 @@ export default async function PaginaLogin() {
                   </ul>
                 </div>
               ))}
+              <ConversaAoVivo />
             </div>
           </div>
 
@@ -85,7 +108,8 @@ export default async function PaginaLogin() {
       {/* ═══ DIREITA · ACESSO (cartão branco elevado) ═══ */}
       <section className="vc-vm-acesso relative flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
         <div className="vc-surge w-full max-w-[440px]">
-          <div className="vc-vm-cartao-acesso rounded-[28px] px-7 py-8 sm:px-10 sm:py-10">
+          <div className="vc-vm-cartao-acesso relative rounded-[28px] px-7 py-8 sm:px-10 sm:py-10">
+            <span aria-hidden className="vc-monograma">VC</span>
             <div className="flex items-center justify-between">
               <Image src="/marca/logo-vertical-colorida.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-claro h-9 w-auto object-contain" />
               <Image src="/marca/logo-vertical-branco.png" alt="" width={720} height={218} className="logo-escuro h-9 w-auto object-contain" />
@@ -103,6 +127,8 @@ export default async function PaginaLogin() {
             <p className="mt-6 text-center text-[13px] text-carvao-500">Esqueceu a senha? <span className="font-semibold text-vitta-700">Fale com a Direção.</span></p>
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-carvao-500">
+            <span className="vc-selo-meta"><span className="vc-pulso verde" />WhatsApp oficial da Meta</span>
+            <span aria-hidden className="text-carvao-300">•</span>
             <span>🔒 Conexão protegida</span>
             <span aria-hidden className="text-carvao-300">•</span>
             <span>🛡️ Dados protegidos (LGPD)</span>
