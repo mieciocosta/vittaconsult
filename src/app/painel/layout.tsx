@@ -12,11 +12,11 @@ export default async function LayoutPainel({ children }: { children: React.React
   const s = await exigirSessao();
   const bruto = (await cookies()).get("vc_tema")?.value;
   const tema = bruto === "light" || bruto === "dark" ? bruto : "auto";
-  const { naoLidas } = await contarCaixas(s);
+  const { naoLidas, leadsHoje } = await contarCaixas(s);
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <Suspense fallback={null}>
-        <MenuLateral nome={s.nome} papel={ROTULO_PAPEL[s.papel] ?? s.papel} administra={podeAdministrar(s.papel)} gestao={podeVerNumeros(s.papel)} tema={tema} naoLidas={naoLidas} />
+        <MenuLateral nome={s.nome} papel={ROTULO_PAPEL[s.papel] ?? s.papel} administra={podeAdministrar(s.papel)} gestao={podeVerNumeros(s.papel)} tema={tema} naoLidas={naoLidas} leadsHoje={leadsHoje} />
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
       <Ilha />

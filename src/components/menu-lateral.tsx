@@ -7,7 +7,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icone, type NomeIcone } from "./icones";
 import { sair } from "@/app/actions/sessao";
 import TemaBotao from "./tema-botao";
-import Marca from "./marca";
+import { Avatar } from "./ui";
 
 type Item = { href: string; rotulo: string; icone: NomeIcone; cor: string };
 
@@ -52,6 +52,7 @@ export default function MenuLateral({
   gestao,
   tema,
   naoLidas,
+  leadsHoje,
 }: {
   nome: string;
   papel: string;
@@ -59,6 +60,7 @@ export default function MenuLateral({
   gestao: boolean;
   tema: "auto" | "light" | "dark";
   naoLidas: number;
+  leadsHoje: { total: number; consultas: number; terapias: number; semSetor: number };
 }) {
   const caminho = usePathname();
   const params = useSearchParams();
@@ -131,45 +133,63 @@ export default function MenuLateral({
 
   return (
     <>
-      <aside className={`vc-aside sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-separador bg-fundo pb-4 pt-5 lg:flex ${recolhido ? "w-[76px] px-2.5" : "w-[16.5rem] px-3"}`} data-recolhido={recolhido ? "1" : "0"} data-testid="menu-lateral">
-
-        {/* uma marca só (16/12, o dono: "logo repetido"): o diamante da Vittalis + o letreiro VittaConsult; a logo inteira fica no login */}
-        <Link href="/painel/conversas" className={`mb-5 flex items-center gap-3 ${recolhido ? "justify-center px-0" : "px-2.5"}`} aria-label="VittaConsult, da Vittalis Saúde">
-          <span className="vc-diamante flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px]">
-            <Image src="/marca/icone-branco.png" alt="" width={128} height={128} priority className="h-7 w-7" />
-          </span>
-          {recolhido ? null : <Marca />}
-        </Link>
-        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4">{recolhido ? montarLista(true) : lista}</div>
-        <div className={`mb-2 flex items-center ${recolhido ? "flex-col gap-1" : "justify-between"}`}>
-          <button type="button" onClick={() => gravarRecolhido(!recolhido)} className="vc-recolher" title={recolhido ? "Expandir o menu" : "Recolher o menu"} aria-label={recolhido ? "Expandir o menu" : "Recolher o menu"} aria-expanded={!recolhido} data-testid="recolher-menu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-[17px] w-[17px]"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M9.5 4.5v15" />{recolhido ? <path d="m13.5 10 2 2-2 2" /> : <path d="m16 10-2 2 2 2" />}</svg>
-        </button>
-          <TemaBotao inicial={tema} compacto={recolhido} />
-        </div>
+      {/* 💚 o menu do VittaHub (16/12, o dono: "deixar igual ao VittaHub, ainda melhor em tudo"):
+          verde-petróleo com o diamante em fio ao fundo, você no alto com os atalhos (senha, tema,
+          sair, recolher), as telas em branco com o quadradinho colorido e o quadro "Leads de hoje" no pé */}
+      <aside className={`vc-aside vc-menu-vh sticky top-0 hidden h-dvh shrink-0 flex-col pb-3 pt-3 lg:flex ${recolhido ? "w-[76px] px-2.5" : "w-[17rem] px-3"}`} data-recolhido={recolhido ? "1" : "0"} data-testid="menu-lateral">
         {recolhido ? (
-          <div className="flex flex-col items-center gap-1">
-            <Link href="/trocar-senha" className="vc-ico" title={`${nome} · trocar senha`} aria-label="Trocar senha"><Icone nome="chave" className="h-[18px] w-[18px]" /></Link>
-            <form action={sair}>
-              <button className="vc-ico perigo" title="Sair" aria-label="Sair"><Icone nome="sair" className="h-[18px] w-[18px]" /></button>
-            </form>
+          <div className="mb-3 flex flex-col items-center gap-2">
+            <Link href="/painel/conversas" className="vc-diamante flex h-11 w-11 items-center justify-center rounded-[14px]" aria-label="VittaConsult">
+              <Image src="/marca/icone-branco.png" alt="" width={128} height={128} priority className="h-7 w-7" />
+            </Link>
+            <Avatar nome={nome} cor="#0a9ea8" tamanho={38} />
           </div>
         ) : (
-        <div className="flex items-center gap-2 rounded-2xl bg-superficie px-3 py-2.5 shadow-suave">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-carvao-900">{nome}</p>
-            <p className="text-xs text-carvao-500">{papel}</p>
-          </div>
-          <Link href="/trocar-senha" className="rounded-lg p-2 text-carvao-500 transition hover:bg-preenche hover:text-vitta-600" title="Trocar senha" aria-label="Trocar senha">
-            <Icone nome="chave" className="h-[18px] w-[18px]" />
-          </Link>
-          <form action={sair}>
-            <button className="rounded-lg p-2 text-carvao-500 transition hover:bg-preenche hover:text-rose-600" title="Sair" aria-label="Sair">
-              <Icone nome="sair" className="h-[18px] w-[18px]" />
-            </button>
-          </form>
-        </div>
+          <>
+            <div className="vc-menu-eu mb-3 flex items-center gap-2.5 rounded-[16px] px-2 py-2">
+              <span className="relative shrink-0">
+                <Avatar nome={nome} cor="#0a9ea8" tamanho={40} />
+                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#2f7f82]" aria-label="online" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-bold text-white">{nome.split(" ")[0]}</p>
+                <p className="truncate text-[11.5px] text-white/65">{papel}</p>
+              </div>
+              <Link href="/trocar-senha" className="vc-menu-bt" title="Trocar senha" aria-label="Trocar senha"><Icone nome="chave" className="h-[17px] w-[17px]" /></Link>
+              <TemaBotao inicial={tema} compacto />
+              <form action={sair}>
+                <button className="vc-menu-bt" title="Sair" aria-label="Sair"><Icone nome="sair" className="h-[17px] w-[17px]" /></button>
+              </form>
+            </div>
+            <Link href="/painel/conversas" data-testid="marca" className="vc-menu-marca mb-2 flex items-center gap-3 rounded-[16px] px-3 py-2.5" aria-label="VittaConsult, da Vittalis Saúde">
+              <span className="vc-diamante flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]">
+                <Image src="/marca/icone-branco.png" alt="" width={128} height={128} priority className="h-6 w-6" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-extrabold tracking-[-0.02em] text-white">VittaConsult</span>
+                <span className="block text-[11px] font-medium text-white/70">Consultas e Terapias</span>
+              </span>
+            </Link>
+          </>
         )}
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-3">{recolhido ? montarLista(true) : lista}</div>
+        {recolhido ? null : <LeadsHoje hoje={leadsHoje} />}
+        <div className={`mt-2 flex items-center ${recolhido ? "flex-col gap-1" : "justify-between"}`}>
+          <button type="button" onClick={() => gravarRecolhido(!recolhido)} className="vc-menu-bt" title={recolhido ? "Expandir o menu" : "Recolher o menu"} aria-label={recolhido ? "Expandir o menu" : "Recolher o menu"} aria-expanded={!recolhido} data-testid="recolher-menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="h-[17px] w-[17px]"><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M9.5 4.5v15" />{recolhido ? <path d="m13.5 10 2 2-2 2" /> : <path d="m16 10-2 2 2 2" />}</svg>
+          </button>
+          {recolhido ? (
+            <>
+              <TemaBotao inicial={tema} compacto />
+              <Link href="/trocar-senha" className="vc-menu-bt" title={`${nome} · trocar senha`} aria-label="Trocar senha"><Icone nome="chave" className="h-[17px] w-[17px]" /></Link>
+              <form action={sair}>
+                <button className="vc-menu-bt" title="Sair" aria-label="Sair"><Icone nome="sair" className="h-[17px] w-[17px]" /></button>
+              </form>
+            </>
+          ) : (
+            <span className="text-[10.5px] text-white/45">Vittalis Saúde · São Luís</span>
+          )}
+        </div>
       </aside>
 
       {/* celular: capsula de vidro */}
@@ -230,5 +250,26 @@ export default function MenuLateral({
         </div>
       </div>
     </>
+  );
+}
+
+
+/** 📥 Leads de hoje: o quadro do pé do menu (como no VittaHub), com o número de cada setor. */
+function LeadsHoje({ hoje }: { hoje: { total: number; consultas: number; terapias: number; semSetor: number } }) {
+  return (
+    <Link href="/painel/conversas" className="vc-leads-hoje mt-1 block rounded-[16px] px-3.5 py-3" title="Conversas que chegaram hoje" data-testid="leads-hoje">
+      <span className="flex items-baseline justify-between">
+        <span className="text-[13px] font-bold text-white">Leads de hoje</span>
+        <span className="text-[24px] font-extrabold leading-none tabular-nums text-[#ffd479]">{hoje.total}</span>
+      </span>
+      <span className="mt-2 grid grid-cols-3 gap-1.5 text-center">
+        {[["Consultas", hoje.consultas], ["Terapias", hoje.terapias], ["A definir", hoje.semSetor]].map(([r, n]) => (
+          <span key={String(r)} className="rounded-[10px] bg-white/10 px-1 py-1">
+            <span className="block text-[14px] font-bold tabular-nums text-white">{n}</span>
+            <span className="block truncate text-[10px] text-white/70">{r}</span>
+          </span>
+        ))}
+      </span>
+    </Link>
   );
 }

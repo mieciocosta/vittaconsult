@@ -21,6 +21,7 @@ export type Conversa = {
   optOut: boolean;
   anuncio: { titulo: string | null; texto: string | null; em: string | null } | null;
   etiquetas: string[];
+  etapa: string | null;
 };
 
 export type Mensagem = {
@@ -75,4 +76,12 @@ export async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   const j = (await r.json().catch(() => ({}))) as T & { erro?: string };
   if (!r.ok) throw new Error(j.erro || `Erro ${r.status}`);
   return j;
+}
+
+/* a cor do avatar sai do nome (sempre a mesma pra mesma pessoa), na paleta quente do VittaHub */
+const PALETA_AVATAR = ["#f2672e", "#e8454f", "#14a37f", "#0a9ea8", "#7c5cd6", "#2f7fd8", "#d9822b", "#c2418e"];
+export function corDoNome(nome: string) {
+  let h = 0;
+  for (const ch of nome) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return PALETA_AVATAR[h % PALETA_AVATAR.length];
 }

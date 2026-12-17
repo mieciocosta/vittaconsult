@@ -113,6 +113,17 @@ async function entrar(page) {
     await page.waitForSelector("[data-testid=anuncio-destaque]");
     confere(await page.locator("aside button:has-text('📣')").count() >= 1 || (await page.locator("aside :text('📣')").count()) >= 1, "📣 na linha da lista de quem veio de anúncio");
 
+    // 🧭 etapa do funil (16/12, jeito do VittaHub): um toque muda, a dica acompanha e a lista mostra
+    await page.waitForSelector("[data-testid=etapas]");
+    confere(/Contato/.test(await page.locator(".vc-etapa[aria-checked=true]").innerText()), "conversa nasce na etapa Contato");
+    await page.click(".vc-etapa:has-text('Proposta')");
+    await page.waitForFunction(() => /Proposta/.test(document.querySelector(".vc-etapa[aria-checked=true]")?.textContent || ""), null, { timeout: 8000 });
+    confere(/duas opções de horário/.test(await page.locator(".vc-etapa-dica").innerText()), "etapa Proposta com a dica de como avançar");
+    confere(await page.locator(".vc-etapa[data-estado=feita]").count() === 2, "etapas anteriores ficam marcadas como feitas");
+    await page.waitForFunction(() => [...document.querySelectorAll("aside .vc-tag")].some((t) => t.textContent === "Proposta"), null, { timeout: 8000 });
+    confere(true, "a etapa aparece na linha da lista");
+    await page.screenshot({ path: path.join(FOTOS, "a0-etapas.png") });
+
     // 📅 cartão de agendamento: chega preenchido com o retorno do Theo, vai pra caixa, a atendente envia
     await page.click("button[aria-label='Cartão de agendamento']");
     await page.waitForSelector("[data-testid=previa-cartao]", { timeout: 10000 });
@@ -239,7 +250,7 @@ async function entrar(page) {
     await page.mouse.down();
     await page.mouse.move(cx.x - 80, cx.y + 200, { steps: 6 });
     await page.mouse.up();
-    confere(!(await page.locator("aside.vc-lista .vc-aba-rotulo").first().isVisible()) && (await page.locator("aside.vc-lista .vc-aba-icone").first().isVisible()), "lista estreita: as abas ficam só com o ícone e o número, nada cortado");
+    confere(!(await page.locator("aside.vc-lista .vc-aba-rotulo").first().isVisible()) && (await page.locator("aside.vc-lista .vc-aba-curto").first().isVisible()), "lista estreita: as abas mostram o nome curto (Leads, Carteira), nada cortado");
     await alca.dblclick();
     confere(Math.abs((await page.locator("aside.vc-lista").boundingBox()).width - 460) < 4, "toque duplo na alça volta à largura padrão");
     confere((await page.locator("aside img[alt='Vittalis Saúde']").count()) === 0 && (await page.locator("[data-testid=marca]").count()) >= 1, "menu com uma marca só (o diamante + VittaConsult)");

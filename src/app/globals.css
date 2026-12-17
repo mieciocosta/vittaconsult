@@ -4,6 +4,7 @@
    nos outros, a da marca. Nenhuma depende de rede no build. */
 @import "@fontsource-variable/dm-sans/wght.css";
 @import "@fontsource-variable/manrope/wght.css";
+@import "@fontsource-variable/outfit/wght.css";
 
 /*
  * Paleta do VittaConsult no idioma do iPhone (aprovada pela direcao em 07/12).
@@ -103,8 +104,9 @@
   --color-botao-forte: var(--botao-forte);
   --color-vidro: var(--vidro);
   --color-vidro-cartao: var(--vidro-cartao);
-  --font-display: "Manrope Variable", -apple-system, BlinkMacSystemFont, "SF Pro Display", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "DM Sans Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  /* a letra do VittaHub (16/12, o dono: "deixar igual ao VittaHub"): Plus Jakarta Sans em tudo */
+  --font-display: "Outfit Variable", "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit Variable", "DM Sans Variable", -apple-system, BlinkMacSystemFont, ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --radius-cartao: 22px;
   --shadow-suave: var(--sombra-1);
   --shadow-elevado: var(--sombra-2);
@@ -124,27 +126,27 @@
   --ca-700: #3a3a3c;
   --ca-800: #1c1c1e;
   --ca-900: #000000;
-  --vi-50: #e6f7f8;
-  --vi-100: #ccf0f2;
-  --vi-200: #99e1e5;
-  --vi-300: #5fd0d6;
-  --vi-400: #2ec2c9;
-  --vi-500: #0fb5be;
-  --vi-600: #0a9ea8;
-  --vi-700: #08808a;
-  --vi-800: #06646b;
-  --vi-900: #054e54;
-  --pe-50: #e8f2f6;
-  --pe-100: #d0e5ee;
-  --pe-200: #a3cbdd;
-  --pe-300: #6aa9c4;
-  --pe-400: #3d8dad;
-  --pe-500: #207898;
-  --pe-600: #1a6480;
-  --pe-700: #185c74;
-  --pe-800: #134a5e;
-  --pe-900: #0f3f52;
-  --pe-950: #0a2c3a;
+  --vi-50: #e0f5fa;
+  --vi-100: #b3e8f4;
+  --vi-200: #80d9ec;
+  --vi-300: #4dcae4;
+  --vi-400: #26bfde;
+  --vi-500: #00a9ce;
+  --vi-600: #0098ba;
+  --vi-700: #0082a1;
+  --vi-800: #006d88;
+  --vi-900: #004d60;
+  --pe-50: #e5eef3;
+  --pe-100: #bdd4e0;
+  --pe-200: #91b7cc;
+  --pe-300: #649ab8;
+  --pe-400: #4384a9;
+  --pe-500: #1b5e7d;
+  --pe-600: #175470;
+  --pe-700: #124760;
+  --pe-800: #0e3a50;
+  --pe-900: #092637;
+  --pe-950: #061b26;
   --ou-50: #fbf5e9;
   --ou-100: #f6e9cd;
   --ou-400: #d4ab55;
@@ -180,14 +182,14 @@
   --em-700: #1e8737;
   --em-800: #176a2b;
   --em-900: #105020;
-  --fundo: #f2f2f7;
+  --fundo: #f4f6fa;
   --superficie: #ffffff;
   --superficie-2: #ffffff;
   --preenche: rgb(120 120 128 / 0.12);
   --separador: rgb(60 60 67 / 0.14);
-  --botao: #0a9ea8;
-  --botao-forte: #08808a;
-  --vidro: rgb(242 242 247 / 0.72);
+  --botao: #0098ba;
+  --botao-forte: #0082a1;
+  --vidro: rgb(244 246 250 / 0.74);
   --vidro-cartao: rgb(255 255 255 / 0.72);
   --sombra-1: 0 1px 1px rgb(0 0 0 / 0.03), 0 6px 24px -8px rgb(0 0 0 / 0.10);
   --sombra-2: 0 2px 4px rgb(0 0 0 / 0.04), 0 18px 40px -16px rgb(0 0 0 / 0.22);
@@ -266,7 +268,7 @@
     --superficie-2: #2c2c2e;
     --preenche: rgb(120 120 128 / 0.26);
     --separador: rgb(84 84 88 / 0.55);
-    --botao: #0a9ea8;
+    --botao: #0098ba;
     --botao-forte: #0fb5be;
     --vidro: rgb(0 0 0 / 0.68);
     --vidro-cartao: rgb(28 28 30 / 0.72);
@@ -347,7 +349,7 @@
   --superficie-2: #2c2c2e;
   --preenche: rgb(120 120 128 / 0.26);
   --separador: rgb(84 84 88 / 0.55);
-  --botao: #0a9ea8;
+  --botao: #0098ba;
   --botao-forte: #0fb5be;
   --vidro: rgb(0 0 0 / 0.68);
   --vidro-cartao: rgb(28 28 30 / 0.72);
@@ -658,7 +660,9 @@ main > .cartao, main > section, main > ul, main > div > .cartao { animation: vc-
 .vc-alca:hover::after, .vc-alca:active::after { opacity: 1; background: var(--color-vitta-500); }
 /* abas da lista: na coluna estreita ficam só o ícone e o número; o rótulo volta quando há espaço */
 .vc-aba-rotulo { overflow: hidden; text-overflow: ellipsis; }
-@container (max-width: 439px) { .vc-lista .vc-aba-rotulo { display: none; } }
+.vc-aba-curto { display: none; }
+/* lista estreita: o nome curto ("Leads", "Carteira") no lugar do longo, nunca cortado no meio */
+@container (max-width: 439px) { .vc-lista .vc-aba-rotulo { display: none; } .vc-lista .vc-aba-curto { display: block; } }
 /* a faixa do modo de teste, mais discreta */
 .vc-lista .bg-roxo\/10 { font-weight: 500; }
 
@@ -747,3 +751,202 @@ textarea.campo { min-height: 72px; line-height: 1.4; }
 .vc-atalho { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 600; color: var(--color-vitta-700); background: color-mix(in srgb, var(--color-vitta-500) 10%, transparent); transition: background-color 0.15s, transform 0.2s var(--ease-mola); }
 .vc-atalho:hover { background: color-mix(in srgb, var(--color-vitta-500) 16%, transparent); }
 .vc-atalho:active { transform: scale(0.95); }
+
+
+/* ─── A CARA DO VITTAHUB (16/12, o dono: "deixar igual ao VittaHub, ainda melhor em tudo") ───
+   Menu lateral verde-petróleo do VittaHub/VittaSys (#2f7f82 → #1b4a50) com o diamante em fio
+   (o MESMO traçado do ícone oficial) ao fundo; letra branca; item ativo em vidro com fio claro;
+   no escuro, o petróleo profundo. Só o computador: no celular o menu é a cápsula de vidro. */
+.vc-menu-vh {
+  --vh-petroleo: linear-gradient(180deg, #2f7f82 0%, #286c70 40%, #215a5f 75%, #1b4a50 100%);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='320' viewBox='0 0 480 320'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.09' stroke-width='2.52' stroke-linejoin='miter'%3E%3Cpath d='M92 24 H388 L452 86 L240 294 L28 86 Z M28 86 L130 104 H350 L452 86 M190 24 L130 104 M290 24 L350 104 M140 108 L240 282 L340 108'/%3E%3C/g%3E%3C/svg%3E") center 46% / 230px auto no-repeat,
+    radial-gradient(120% 45% at 50% 0%, rgba(110, 210, 205, .22), transparent 70%),
+    var(--vh-petroleo);
+  box-shadow: inset -1px 0 0 rgba(255,255,255,.10), 8px 0 30px -12px rgba(5,20,40,.35);
+  color: #fff;
+  border-right: 0;
+}
+[data-theme="dark"] .vc-menu-vh { --vh-petroleo: linear-gradient(180deg, #1d4f53 0%, #143a3e 55%, #0e2a2e 100%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vc-menu-vh { --vh-petroleo: linear-gradient(180deg, #1d4f53 0%, #143a3e 55%, #0e2a2e 100%); } }
+.vc-menu-vh .vc-menu-item { color: rgba(255,255,255,.92); font-weight: 600; font-size: 14.5px; }
+.vc-menu-vh .vc-menu-item:hover { background: rgba(255,255,255,.09); transform: translateX(2px); }
+.vc-menu-vh .vc-menu-item[aria-current="page"] { background: rgba(255,255,255,.16) !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), inset 3px 0 0 #9ff3ec, 0 8px 20px -12px rgba(0,0,0,.45) !important; color: #fff; }
+.vc-menu-vh nav > p { color: rgba(255,255,255,.55); }
+.vc-menu-vh nav > hr { border-color: rgba(255,255,255,.16); }
+.vc-menu-vh .vc-quadrado { box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 4px 10px -4px rgba(0,0,0,.4); }
+.vc-menu-eu { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.vc-menu-marca { background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), 0 10px 24px -14px rgba(0,0,0,.5); transition: transform .25s var(--ease-mola); }
+.vc-menu-marca:hover { transform: translateY(-1px); }
+.vc-menu-bt, .vc-menu-vh button[aria-label^="Tema"] { display: inline-flex; height: 32px; min-width: 32px; padding: 0 7px; align-items: center; justify-content: center; border-radius: 9px; color: rgba(255,255,255,.85); background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); transition: background-color .15s; }
+.vc-menu-bt:hover, .vc-menu-vh button[aria-label^="Tema"]:hover { background: rgba(255,255,255,.18); color: #fff; }
+.vc-leads-hoje { background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); box-shadow: inset 0 0 0 1px rgba(255,212,121,.35), 0 12px 26px -16px rgba(0,0,0,.55); transition: transform .25s var(--ease-mola); }
+.vc-leads-hoje:hover { transform: translateY(-1px); }
+.vc-menu-vh .vc-diamante { box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 6px 16px -6px rgba(0,0,0,.45); }
+/* campo da entrada com o ícone dentro (como o do VittaHub) */
+.vc-campo-ico { position: relative; }
+.vc-campo-ico > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--color-carvao-400); pointer-events: none; }
+.vc-campo-ico > input.campo { padding-left: 42px; height: 48px; border-radius: 12px; }
+.vc-campo-ico > button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); }
+/* as duas abas grandes da lista (Central de Leads, Minha Carteira), no modelo do VittaHub */
+.vc-aba-vh { display: flex; min-width: 0; align-items: center; gap: 7px; border-radius: 12px; padding: 9px 11px; font-size: 13.5px; font-weight: 700; color: var(--color-carvao-700); background: var(--color-superficie); box-shadow: inset 0 0 0 1px var(--fio), 0 1px 2px rgb(0 0 0 / .04); transition: background-color .2s, box-shadow .2s, transform .2s var(--ease-mola); }
+.vc-aba-vh:active { transform: scale(.97); }
+.vc-aba-vh.sel { color: var(--color-vitta-700); background: color-mix(in srgb, var(--color-vitta-500) 11%, var(--color-superficie)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-vitta-500) 60%, transparent), 0 6px 16px -10px color-mix(in srgb, var(--color-vitta-500) 70%, transparent); }
+.vc-aba-n { min-width: 22px; border-radius: 999px; padding: 1px 7px; font-size: 11.5px; font-weight: 800; text-align: center; background: var(--color-preenche); color: var(--color-carvao-600); }
+.vc-aba-vh.sel .vc-aba-n { background: var(--color-vitta-500); color: #fff; }
+@container (max-width: 380px) { .vc-lista .vc-aba-vh .vc-aba-rotulo { font-size: 12px; } }
+/* a linha da conversa: fio fino entre as linhas, a escolhida com a barra turquesa à esquerda */
+.vc-linha-vh { border-radius: 0; border-bottom: .5px solid var(--color-separador); }
+.vc-linha-vh:hover { background: color-mix(in srgb, var(--color-preenche) 70%, transparent); transform: none; }
+.vc-linha-vh[data-ativa="1"] { background: color-mix(in srgb, var(--color-vitta-500) 9%, transparent); box-shadow: inset 3px 0 0 var(--color-vitta-500); background-image: none; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   CONVERSA NO JEITO DO VITTAHUB, MAIS LIMPA (16/12, o dono: "deixar igual ao
+   VittaHub" e "uma versão ainda melhor em tudo"). O VittaHub empilha faixa,
+   funil, protocolo, próximo passo e quatro fileiras de botões; aqui fica UMA
+   faixa fina: interesse, quem cuida e a etapa do funil com a dica pra avançar.
+   ═══════════════════════════════════════════════════════════════════ */
+.vc-esperando {
+  border-radius: 999px;
+  background: color-mix(in srgb, #f59e0b 16%, transparent);
+  color: var(--color-amber-700, #b45309);
+  padding: 1px 8px;
+  font-weight: 700;
+  font-size: 11px;
+}
+.vc-contexto {
+  border-bottom: 1px solid var(--color-separador);
+  background: var(--color-superficie);
+  padding: 8px 12px 9px;
+  display: grid;
+  gap: 7px;
+}
+@media (min-width: 1024px) {
+  .vc-contexto { padding: 8px 20px 10px; }
+}
+.vc-contexto-linha { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; min-width: 0; }
+.vc-cx-item {
+  display: inline-flex; align-items: baseline; gap: 6px; min-width: 0;
+  font-size: 13px; font-weight: 600; color: var(--color-carvao-800);
+}
+.vc-cx-item b {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--color-carvao-400);
+}
+.vc-cx-ligar {
+  align-items: center; border-radius: 8px; padding: 3px 9px;
+  background: color-mix(in srgb, #14a37f 14%, transparent); color: #0f7d62;
+}
+.vc-etapas {
+  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  padding: 3px; border-radius: 11px; background: var(--color-preenche);
+}
+.vc-etapas::-webkit-scrollbar { display: none; }
+.vc-etapa {
+  flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 28px; padding: 0 11px; border-radius: 8px;
+  font-size: 12.5px; font-weight: 600; color: var(--color-carvao-500);
+  white-space: nowrap; transition: background .18s, color .18s, box-shadow .18s, transform .12s;
+}
+.vc-etapa:not(:disabled):hover { color: var(--color-carvao-900); }
+.vc-etapa:not(:disabled):active { transform: scale(.96); }
+.vc-etapa[data-estado="feita"] { color: var(--color-vitta-700); }
+.vc-etapa[data-estado="atual"] {
+  background: var(--color-superficie); color: var(--color-carvao-900);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .1), 0 0 0 1px var(--color-separador);
+}
+.vc-etapa[data-estado="atual"]:not([data-perdido]) { color: var(--color-vitta-700); }
+.vc-etapa[data-perdido][data-estado="atual"] { color: var(--color-rose-600, #e11d48); }
+.vc-etapa:disabled { cursor: default; }
+.vc-etapa-dica { font-size: 12.5px; line-height: 1.4; color: var(--color-carvao-600); }
+.vc-etapa-dica b { color: var(--color-carvao-800); font-weight: 700; }
+@media (max-width: 640px) {
+  .vc-etapa-dica { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   NAS CORES DO VITTAMED (16/12, o dono: "deixa o design parecido com o design de cores,
+   com o início do VittaMed"). Turquesa #00A9CE e azul-marinho #1B5E7D (as cores brand e navy
+   do VittaMed), letra Outfit, fundo claro com as duas luzes suaves de lá (turquesa e lilás),
+   fio dourado nos detalhes. O menu lateral veste o azul-marinho da barra de cima do VittaMed
+   e a entrada é a mesma composição do início de lá.
+   ═══════════════════════════════════════════════════════════════════ */
+:root:not([data-theme="dark"]) body {
+  background:
+    radial-gradient(900px 420px at 8% -6%, rgba(0,169,206,.10), transparent 60%),
+    radial-gradient(760px 380px at 96% 0%, rgba(124,92,191,.07), transparent 60%),
+    linear-gradient(180deg, #f1f6f9 0%, #f4f6fa 320px, #f5f7fa 100%);
+  background-attachment: fixed;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body { background: var(--color-fundo); } }
+.vc-menu-vh {
+  --vh-petroleo: linear-gradient(180deg, #17708f 0%, #1b5e7d 32%, #124760 68%, #0b3d55 100%);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='340' viewBox='0 0 400 340'%3E%3Cg fill='none' stroke='%23e9cf9a' stroke-opacity='.16' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M80 20h240l70 90-190 220L10 110z'/%3E%3Cpath d='M10 110h380M80 20l50 90 70-90 70 90 50-90M130 110l70 220 70-220'/%3E%3C/g%3E%3C/svg%3E") center 52% / 240px auto no-repeat,
+    radial-gradient(110% 40% at 0% 0%, rgba(0,169,206,.28), transparent 70%),
+    radial-gradient(90% 30% at 100% 100%, rgba(201,162,39,.10), transparent 70%),
+    var(--vh-petroleo);
+  box-shadow: inset -1px 0 0 rgba(0,212,255,.22), 8px 0 30px -12px rgba(10,40,60,.45);
+}
+[data-theme="dark"] .vc-menu-vh { --vh-petroleo: linear-gradient(180deg, #0e3a50 0%, #0b2f42 55%, #061b26 100%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vc-menu-vh { --vh-petroleo: linear-gradient(180deg, #0e3a50 0%, #0b2f42 55%, #061b26 100%); } }
+.vc-menu-vh .vc-menu-item[aria-current="page"] { box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), inset 3px 0 0 #e2c06b, 0 8px 20px -12px rgba(0,0,0,.45) !important; }
+.vc-leads-hoje { box-shadow: inset 0 0 0 1px rgba(233,207,154,.38), 0 12px 26px -16px rgba(0,0,0,.55); }
+.vc-diamante { background: linear-gradient(145deg, #26bfde, #00a9ce 45%, #1b5e7d) !important; }
+
+/* a entrada: a mesma composição do início do VittaMed */
+.vc-vm-arte { background: radial-gradient(1100px 700px at 0% 0%, #12577a 0%, transparent 60%), linear-gradient(160deg, #0b3d55 0%, #082d40 50%, #051b27 100%); }
+.vc-vm-arte::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .45; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E"); }
+.vc-vm-entrada > * { opacity: 0; transform: translateY(14px); animation: vc-assenta .8s cubic-bezier(.2,.7,.3,1) forwards; }
+.vc-vm-entrada > *:nth-child(2) { animation-delay: .16s; }
+.vc-vm-entrada > *:nth-child(3) { animation-delay: .3s; }
+@keyframes vc-assenta { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vc-vm-entrada > * { opacity: 1; transform: none; animation: none; } }
+.vc-vm-ico { width: 38px; height: 38px; }
+.vc-vm-cartao { padding: 18px 16px; }
+.vc-vm-cartao-tit { font-size: 12.5px; }
+.vc-vm-lista { font-size: 14px; }
+.vc-vm-lista > li + li { margin-top: 4px; }
+@media (min-width: 1024px) {
+  .vc-vm-titulo { font-size: clamp(36px, min(6.4vh, 3.5vw), 62px); }
+  .vc-vm-servicos { margin-top: clamp(12px, 3.6vh, 48px); }
+  .vc-vm-cartao { padding: clamp(12px, 2.2vh, 24px) clamp(12px, 1.2vw, 22px); }
+  .vc-vm-lista { font-size: clamp(12px, min(1.85vh, 0.92vw), 15.5px); }
+  .vc-vm-ico { width: clamp(30px, 4.4vh, 42px); height: clamp(30px, 4.4vh, 42px); }
+}
+.vc-vm-acesso { background: radial-gradient(800px 520px at 85% 0%, rgba(0,169,206,.10), transparent 60%), radial-gradient(700px 520px at 10% 100%, rgba(201,162,39,.08), transparent 60%), #f6f8fa; }
+.vc-vm-cartao-acesso { background: #fff; border: 1px solid #e7edf2; box-shadow: 0 1px 2px rgba(16,40,56,.04), 0 12px 32px -12px rgba(16,40,56,.14), 0 40px 80px -40px rgba(11,61,85,.22); }
+.vc-vm-seguro { color: #0b7a92; background: #eaf7fa; }
+[data-theme="dark"] .vc-vm-acesso { background: radial-gradient(800px 520px at 85% 0%, rgba(0,169,206,.14), transparent 60%), #0b1620; }
+[data-theme="dark"] .vc-vm-cartao-acesso { background: var(--color-superficie); border-color: var(--color-separador); }
+[data-theme="dark"] .vc-vm-seguro { color: #6fd3ea; background: rgba(0,169,206,.14); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .vc-vm-acesso { background: radial-gradient(800px 520px at 85% 0%, rgba(0,169,206,.14), transparent 60%), #0b1620; }
+  :root:not([data-theme="light"]) .vc-vm-cartao-acesso { background: var(--color-superficie); border-color: var(--color-separador); }
+  :root:not([data-theme="light"]) .vc-vm-seguro { color: #6fd3ea; background: rgba(0,169,206,.14); }
+}
+.vc-vm-botao {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 16px; color: #fff; font-weight: 700; letter-spacing: .01em;
+  background-image: linear-gradient(135deg, #0aa6c9 0%, #11708f 55%, #0b3d55 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.25) inset, 0 0 0 1px rgba(201,162,39,.25), 0 12px 28px -12px rgba(11,61,85,.75);
+  transition: transform .15s;
+}
+.vc-vm-botao:hover:not(:disabled) { transform: translateY(-1px); }
+.vc-vm-botao:active:not(:disabled) { transform: scale(.985); }
+.vc-vm-botao:disabled { opacity: .55; }
+/* botões principais no degradê turquesa do VittaMed (o .btn-primary de lá) */
+.botao-primario { background-image: linear-gradient(135deg, #00b5dc, #0092b4) !important; box-shadow: 0 2px 8px rgba(0,169,206,.25), inset 0 1px 0 rgba(255,255,255,.22); }
+.botao-primario:hover:not(:disabled) { background-image: linear-gradient(135deg, #00a5c9, #007fa0) !important; box-shadow: 0 5px 16px rgba(0,169,206,.35), inset 0 1px 0 rgba(255,255,255,.22); }
+/* campos da entrada no formato do VittaMed: altos, cantos largos, anel turquesa no foco */
+.vc-campo-ico > input.campo { height: 52px; border-radius: 16px; font-size: 15.5px; }
+:root:not([data-theme="dark"]) .vc-campo-ico > input.campo { background: #f7fafc; box-shadow: inset 0 0 0 1px #dfe7ee; }
+:root:not([data-theme="dark"]) .vc-campo-ico > input.campo:focus { background: #fff; box-shadow: inset 0 0 0 1px #00a9ce, 0 0 0 4px rgba(0,169,206,.15); }
+
+@media (min-width: 640px) { .vc-cx-ligar { display: none !important; } }
+/* no celular as 6 etapas não rolam de lado (ficavam escondidas): grade de 3 por linha, tudo à vista */
+@media (max-width: 640px) {
+  .vc-etapas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+  .vc-etapa { padding: 0 6px; font-size: 12px; }
+}

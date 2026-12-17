@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Icone } from "../icones";
+import { BotaoIcone, MenuAcoes } from "../formulario";
 import { LIMITE } from "@/lib/limites";
+import { rotuloEtapa } from "@/lib/etapas";
 import { Avatar } from "../ui";
 import { avisar } from "../ilha";
 import ConversaAberta from "./conversa";
@@ -20,7 +22,7 @@ const ouvintesLargura = new Set<() => void>();
 const assinarLargura = (f: () => void) => { ouvintesLargura.add(f); return () => { ouvintesLargura.delete(f); }; };
 const lerLargura = () => { const v = Number(localStorage.getItem("vc_lista_w")); return v >= LARGURA_MIN && v <= LARGURA_MAX ? v : LARGURA_PADRAO; };
 const gravarLargura = (v: number) => { localStorage.setItem("vc_lista_w", String(v)); ouvintesLargura.forEach((f) => f()); };
-import { pedir, ROTULO_SETOR, type Caixa, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
+import { corDoNome, pedir, ROTULO_SETOR, type Caixa, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
 
 /**
  * A tela de conversas: lista a esquerda (fila de leads, minha carteira,
@@ -200,15 +202,6 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
   const abrir = (c: Conversa) => router.push(`/painel/conversas?c=${c.id}`);
   const voltar = () => router.push("/painel/conversas");
 
-  const abas = useMemo(() => {
-    const a: { k: Caixa; r: string; n?: number }[] = [
-      { k: "leads", r: "📥 Leads", n: contagem.leads },
-      { k: "minhas", r: "💼 Carteira", n: contagem.minhas },
-    ];
-    if (supervisiona) a.push({ k: "setor", r: eu.papel === "SUPERVISAO" ? "👥 Meu setor" : "👥 Equipe" });
-    a.push({ k: "resolvidas", r: "✅ Resolvidas" });
-    return a;
-  }, [supervisiona, contagem, eu.papel]);
 
   const aoEnviou = useCallback((m: Mensagem) => {
     setMensagens((ms) => (ms.some((x) => x.id === m.id) ? ms.map((x) => (x.id === m.id ? m : x)) : [...ms, m]));
@@ -224,9 +217,14 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
     <div className="flex h-dvh min-h-0 w-full">
       {/* lista */}
       <aside style={{ "--lista-w": `${larguraLista}px` } as React.CSSProperties} className={`vc-lista @container flex w-full min-w-0 flex-col border-r border-separador bg-fundo lg:w-[var(--lista-w)] lg:shrink-0 ${abertaId ? "hidden lg:flex" : "flex"}`}>
-        <div className="px-4 pb-2 pt-[calc(12px+env(safe-area-inset-top,0px))]">
-          <div className="flex items-center justify-between gap-2">
-            <h1 className="text-[28px] font-bold tracking-[-0.025em] text-carvao-900">Conversas</h1>
+        {/* o alto da lista no modelo do VittaHub (16/12): título com o total, duas abas grandes
+            (Central de Leads e Minha Carteira) e o resto atrás do botão Filtros */}
+        <div className="px-3.5 pb-2 pt-[calc(12px+env(safe-area-inset-top,0px))]">
+          <div className="flex items-center gap-2">
+            <h1 className="text-[24px] font-extrabold tracking-[-0.025em] text-carvao-900">Conversas</h1>
+            <span className="rounded-full bg-vitta-500 px-2 py-0.5 text-[12px] font-bold tabular-nums text-white" title="Conversas nesta lista">{lista.length}</span>
+            <span className="flex-1" />
+            <span className={`h-2 w-2 rounded-full ${ligado ? "bg-emerald-500" : "bg-amber-500"}`} title={ligado ? "Ao vivo: as mensagens chegam na hora" : "Reconectando…"} aria-label={ligado ? "ao vivo" : "reconectando"} />
             <div className="relative">
               <button type="button" onClick={() => { acordarSom(); setEscolhendoSom((v) => !v); }} aria-pressed={som} aria-haspopup="menu" aria-expanded={escolhendoSom} aria-label={som ? "Som de mensagem ligado" : "Som de mensagem desligado"} title={som ? `Som de mensagem nova: ${TONS.find((t) => t.k === tom)?.nome ?? "ligado"}` : "Som de mensagem nova: desligado"} className={`flex h-7 w-7 items-center justify-center rounded-full text-[13px] transition active:scale-90 ${som ? "bg-vitta-50 text-vitta-700" : "bg-preenche text-carvao-400"}`}>
                 {som ? "🔔" : "🔕"}
@@ -250,27 +248,43 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
                 </>
               ) : null}
             </div>
-            <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${ligado ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700"}`}>
-              <span className={`h-1.5 w-1.5 rounded-full ${ligado ? "bg-emerald-500" : "bg-amber-500"}`} />
-              {ligado ? "ao vivo" : "reconectando"}
-            </span>
+            <BotaoIcone icone="volta" dica="Atualizar a lista" onClick={() => { recarregarLista(); recarregarContagem(); }} />
           </div>
-          {demo ? <p className="mt-1 rounded-xl bg-roxo/10 px-3 py-1.5 text-[12px] font-medium text-roxo">🧪 Modo de teste: clientes fictícios e a Meta simulada. Nada sai pra WhatsApp nenhum.</p> : null}
-          <label className="mt-3 flex h-10 items-center gap-2 rounded-xl bg-preenche px-3">
-            <Icone nome="busca" className="h-[18px] w-[18px] text-carvao-400" />
-            <input value={busca} maxLength={LIMITE.busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, VC-0001 ou telefone" className="w-full bg-transparent text-[15px] text-carvao-900 outline-none placeholder:text-carvao-400" />
-            {busca ? <button type="button" onClick={() => setBusca("")} aria-label="Limpar"><Icone nome="fechar" className="h-4 w-4 text-carvao-400" /></button> : null}
-          </label>
-          <div className="vc-seg mt-3 flex gap-0.5">
-            {abas.map((a) => (
-              <button key={a.k} type="button" onClick={() => setCaixa(a.k)} aria-pressed={caixa === a.k} title={a.r.replace(/^\S+\s/, "")} className={`flex min-w-0 flex-auto items-center justify-center gap-1.5 whitespace-nowrap px-2 py-1.5 text-[12.5px] font-semibold ${caixa === a.k ? "" : "text-carvao-600"}`}>
-                <span className="vc-aba-icone">{a.r.split(" ")[0]}</span><span className="vc-aba-rotulo">{a.r.replace(/^\S+\s/, "")}</span>
-                {a.n ? <span className={`rounded-full px-1.5 text-[11px] ${caixa === a.k ? "bg-vitta-500/15 text-vitta-700" : "bg-carvao-900/10"}`}>{a.n}</span> : null}
+          {demo ? <p className="mt-1.5 rounded-[10px] bg-roxo/10 px-3 py-1.5 text-[12px] font-medium text-roxo">🧪 Modo de teste: clientes fictícios e a Meta simulada. Nada sai pra WhatsApp nenhum.</p> : null}
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {([["leads", "📥", "Central de Leads", "Leads", contagem.leads], ["minhas", "💼", "Minha Carteira", "Carteira", contagem.minhas]] as const).map(([k, ic, r, curto, n]) => (
+              <button key={k} type="button" onClick={() => setCaixa(k)} aria-pressed={caixa === k} className={`vc-aba-vh ${caixa === k ? "sel" : ""}`} title={r}>
+                <span aria-hidden>{ic}</span>
+                <span className="vc-aba-rotulo min-w-0 flex-1 truncate text-left">{r}</span>
+                <span className="vc-aba-curto min-w-0 flex-1 truncate text-left">{curto}</span>
+                <span className="vc-aba-n">{n}</span>
               </button>
             ))}
           </div>
+          <div className="mt-2 flex items-center gap-2">
+            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-preenche px-3">
+              <Icone nome="busca" className="h-[17px] w-[17px] shrink-0 text-carvao-400" />
+              <input value={busca} maxLength={LIMITE.busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, VC-0001 ou telefone" className="w-full min-w-0 bg-transparent text-[14.5px] text-carvao-900 outline-none placeholder:text-carvao-400" />
+              {busca ? <button type="button" onClick={() => setBusca("")} aria-label="Limpar"><Icone nome="fechar" className="h-4 w-4 text-carvao-400" /></button> : null}
+            </label>
+            <MenuAcoes
+              dica="Filtros: equipe e resolvidas"
+              testid="filtros-lista"
+              itens={[
+                { rotulo: supervisiona ? (eu.papel === "SUPERVISAO" ? "Meu setor" : "Equipe toda") : "Equipe", icone: "equipe", onClick: () => setCaixa("setor"), oculto: !supervisiona },
+                { rotulo: "Resolvidas", icone: "check", onClick: () => setCaixa("resolvidas") },
+                { rotulo: "Voltar pra Central de Leads", icone: "volta", onClick: () => setCaixa("leads"), oculto: caixa === "leads" || caixa === "minhas" },
+              ]}
+            />
+          </div>
+          {caixa === "setor" || caixa === "resolvidas" ? (
+            <div className="mt-2 flex items-center gap-2 rounded-[10px] bg-vitta-500/10 px-3 py-1.5 text-[12.5px] font-semibold text-vitta-700">
+              <span className="flex-1">Vendo: {caixa === "resolvidas" ? "✅ Resolvidas" : eu.papel === "SUPERVISAO" ? "👥 Meu setor" : "👥 Equipe toda"}</span>
+              <button type="button" onClick={() => setCaixa("leads")} aria-label="Voltar pra Central de Leads" className="text-vitta-700"><Icone nome="fechar" className="h-4 w-4" /></button>
+            </div>
+          ) : null}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[calc(100px+env(safe-area-inset-bottom,0px))] lg:pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto border-t border-separador pb-[calc(100px+env(safe-area-inset-bottom,0px))] lg:pb-0">
           {carregando ? (
             <p className="px-3 py-10 text-center text-sm text-carvao-400">Carregando…</p>
           ) : !lista.length ? (
@@ -282,6 +296,10 @@ export default function Inbox({ eu, demo }: { eu: Eu; demo: boolean }) {
           ) : (
             lista.map((c) => <LinhaConversa key={c.id} c={c} ativa={c.id === abertaId} onClick={() => abrir(c)} />)
           )}
+        </div>
+        <div className="hidden items-center gap-3 border-t border-separador px-4 py-2 text-[12px] text-carvao-500 lg:flex">
+          <span>{lista.length} {lista.length === 1 ? "conversa" : "conversas"}</span>
+          {contagem.naoLidas ? <span className="font-semibold text-vitta-600">{contagem.naoLidas} não lidas</span> : null}
         </div>
       </aside>
 
@@ -313,26 +331,33 @@ function saudacao() {
   return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
+
 function LinhaConversa({ c, ativa, onClick }: { c: Conversa; ativa: boolean; onClick: () => void }) {
   const esperando = c.ultimaDirecao === "ENTRADA" && c.status === "ABERTA";
   return (
-    <button type="button" onClick={onClick} data-ativa={ativa ? "1" : "0"} className={`vc-linha flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left active:scale-[0.99] ${ativa ? "" : "hover:bg-preenche"}`}>
-      <div className="relative">
-        <Avatar nome={c.nome} cor={c.responsavel?.cor ?? "#8e8e93"} tamanho={46} />
-        {c.responsavel ? <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full ring-2 ring-fundo" style={{ background: c.responsavel.cor }} title={c.responsavel.nome} /> : null}
+    <button type="button" onClick={onClick} data-ativa={ativa ? "1" : "0"} className="vc-linha vc-linha-vh flex w-full items-center gap-3 px-3.5 py-3 text-left">
+      <div className="relative shrink-0">
+        <Avatar nome={c.nome} cor={corDoNome(c.nome)} tamanho={46} />
+        {/* o selo do canal, como no VittaHub (hoje só WhatsApp) */}
+        <span className="absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#25d366] text-white ring-2 ring-fundo" title="WhatsApp"><Icone nome="whatsapp" className="h-[11px] w-[11px]" /></span>
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <p className={`truncate text-[15px] ${c.naoLidas ? "font-bold text-carvao-900" : "font-semibold text-carvao-900"}`}>{c.anuncio ? <span title="Veio por um anúncio" className="mr-1 text-[12px]">📣</span> : null}{c.nome}</p>
-          <span className={`shrink-0 text-[12px] ${c.naoLidas ? "font-semibold text-vitta-600" : "text-carvao-400"}`}>{quandoCurto(c.ultimaMensagemEm)}</span>
+          <p className={`truncate text-[15px] ${c.naoLidas ? "font-extrabold text-carvao-900" : "font-bold text-carvao-900"}`}>{c.anuncio ? <span title="Veio por um anúncio" className="mr-1 text-[12px]">📣</span> : null}{c.nome}</p>
+          <span className={`shrink-0 text-[12px] ${c.naoLidas ? "font-bold text-vitta-600" : "text-carvao-400"}`}>{quandoCurto(c.ultimaMensagemEm)}</span>
         </div>
         <div className="mt-0.5 flex items-center gap-1.5">
           <p className={`min-w-0 flex-1 truncate text-[13px] ${c.naoLidas ? "font-medium text-carvao-800" : "text-carvao-500"}`}>
             {c.ultimaDirecao === "SAIDA" ? <span className="text-carvao-400">Você: </span> : null}
             {c.ultimaPrevia ?? "…"}
           </p>
-          {c.setor ? <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${c.setor === "CONSULTAS" ? "bg-petroleo-100 text-petroleo-700" : "bg-roxo/10 text-roxo"}`}>{ROTULO_SETOR[c.setor]}</span> : null}
-          {c.naoLidas ? <span key={c.naoLidas} className="vc-respira shrink-0 rounded-full bg-vitta-500 px-1.5 py-0.5 text-[11px] font-bold text-white">{c.naoLidas}</span> : esperando ? <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" title="Esperando resposta" /> : null}
+          {c.naoLidas ? <span key={c.naoLidas} className="vc-respira flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#2f7fd8] px-1.5 text-[11px] font-bold text-white">{c.naoLidas}</span> : esperando ? <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" title="Esperando resposta" /> : null}
+        </div>
+        <div className="mt-1 flex items-center gap-1.5 text-[11px]">
+          {c.setor ? <span className="vc-tag">{ROTULO_SETOR[c.setor]}</span> : null}
+          {c.etapa && c.etapa !== "contato" ? <span className="vc-tag" data-etapa={c.etapa}>{rotuloEtapa(c.etapa)}</span> : null}
+          {c.responsavel ? <span className="flex min-w-0 items-center gap-1 truncate text-carvao-500"><span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: c.responsavel.cor }} />{c.responsavel.nome.split(" ")[0]}</span> : <span className="text-carvao-400">sem dona</span>}
+          <span className="ml-auto text-carvao-400">{c.codigo}</span>
         </div>
       </div>
     </button>

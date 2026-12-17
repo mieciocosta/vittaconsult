@@ -67,7 +67,11 @@ export type NomeIcone =
   | "arquivo"
   | "camera"
   | "video"
-  | "configuracoes";
+  | "configuracoes"
+  | "olho"
+  | "olhoFechado"
+  | "telefone"
+  | "funil";
 
 const CAMINHOS: Record<NomeIcone, React.ReactNode> = {
   conversa: (
@@ -252,6 +256,24 @@ const CAMINHOS: Record<NomeIcone, React.ReactNode> = {
       <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
       <path d="M12 8v8M8 12h8" />
     </>
+  ),
+  olho: (
+    <>
+      <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.8" />
+    </>
+  ),
+  olhoFechado: (
+    <>
+      <path d="M3.5 9.5c2 2.6 4.8 4 8.5 4s6.5-1.4 8.5-4" />
+      <path d="m6 12.6-1.6 2.4M12 13.5v2.8M18 12.6l1.6 2.4" />
+    </>
+  ),
+  telefone: (
+    <path d="M7.2 3.5h-2a1.7 1.7 0 0 0-1.7 1.9 16.5 16.5 0 0 0 15.1 15.1 1.7 1.7 0 0 0 1.9-1.7v-2a1.5 1.5 0 0 0-1.2-1.5l-3-.6a1.5 1.5 0 0 0-1.4.5l-1.2 1.3a12.5 12.5 0 0 1-5.8-5.8L9.2 9.5a1.5 1.5 0 0 0 .5-1.4l-.6-3a1.5 1.5 0 0 0-1.5-1.2Z" />
+  ),
+  funil: (
+    <path d="M4 5h16l-6.2 7.4v5.1l-3.6 1.8v-6.9Z" />
   ),
   pontos: (
     <>

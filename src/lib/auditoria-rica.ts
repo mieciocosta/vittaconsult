@@ -29,6 +29,7 @@ export const ROTULOS: Record<string, string> = {
   reabriu_conversa: "reabriu a conversa",
   mudou_setor: "mudou o setor da conversa",
   renomeou_contato: "corrigiu o nome do cliente",
+  mudou_etapa: "mudou a etapa do funil",
   tirou_potencial: "tirou dos Clientes em Potencial",
   voltou_potencial: "devolveu aos Clientes em Potencial",
   abriu_potenciais: "abriu os Clientes em Potencial",

@@ -1,71 +1,111 @@
-import Marca from "@/components/marca";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { sessaoAtual } from "@/lib/auth";
-import { Icone } from "@/components/icones";
 import FormularioLogin from "./formulario";
+import Saudacao from "./saudacao";
 
 export const metadata = { title: "Entrar — VittaConsult" };
 
-const DESTAQUES = [
-  { icone: "whatsapp" as const, cor: "from-[#4cd964] to-[#28a745]", titulo: "O WhatsApp da clínica, pela API oficial", texto: "Os leads caem aqui e a equipe responde no jeito do WhatsApp: texto, áudio, foto, vídeo e PDF." },
-  { icone: "equipe" as const, cor: "from-[#46e0e6] to-[#0a9ea8]", titulo: "Fila de leads e carteira de cada uma", texto: "Quem responde assume. Conversa com dona é só dela, da supervisora e da direção." },
-  { icone: "brilho" as const, cor: "from-[#ffb340] to-[#ff8a00]", titulo: "Feito pra vender consultas e terapias", texto: "Próximo passo, respostas prontas e o histórico da família sempre à mão." },
+/* A entrada nas cores e no desenho do início do VittaMed (16/12, o dono: "deixa o design
+   parecido com o design de cores, com o início do VittaMed"): à esquerda a identidade em
+   petróleo profundo com fio dourado, diamante em traço fino e os serviços em cartões de vidro;
+   à direita o acesso num cartão branco elevado. */
+const GRUPOS = [
+  { titulo: "Terapias", cor: "#c4a4f0", icone: "terapia", itens: ["Psicologia ABA", "Fonoaudiologia", "Terapia Ocupacional", "Psicologia clínica", "NeuroPsicologia", "Psicomotricidade"] },
+  { titulo: "Consultas", cor: "#6fd3ea", icone: "consulta", itens: ["Pediatria", "NeuroPediatria", "Psiquiatria", "Dermatologia", "Nutrição"] },
+  { titulo: "Atendimento", cor: "#8fe0b8", icone: "conversa", itens: ["WhatsApp oficial da Meta", "Fila de leads da equipe", "Carteira de cada atendente", "Ficha do VittaMed à mão"] },
 ];
+
+function IconeGrupo({ nome, cor }: { nome: string; cor: string }) {
+  const p = { fill: "none", stroke: cor, strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg viewBox="0 0 24 24" className="h-[55%] w-[55%]" aria-hidden>
+      {nome === "consulta" && <g {...p}><path d="M5 3v5a5 5 0 0010 0V3M5 3H4M15 3h1M10 13v3a5 5 0 0010 0v-2" /><circle cx="20" cy="12" r="2" /></g>}
+      {nome === "terapia" && <g {...p}><path d="M9 3h4a2 2 0 104 0h2v5a2 2 0 110 4v5h-5a2 2 0 10-4 0H5v-5a2 2 0 100-4V3z" /></g>}
+      {nome === "conversa" && <g {...p}><path d="M4 5.5h16v10H9l-5 4z" /><path d="M8 9.5h8M8 12.5h5" /></g>}
+    </svg>
+  );
+}
 
 export default async function PaginaLogin() {
   if (await sessaoAtual()) redirect("/painel/conversas");
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <section className="relative hidden overflow-hidden bg-[linear-gradient(155deg,#0e4f66_0%,#0a3446_55%,#061f2b_100%)] p-12 lg:flex lg:flex-col lg:justify-between">
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-[radial-gradient(closest-side,rgb(0_184_192/0.35),transparent)]" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-40 -left-24 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(closest-side,rgb(76_217_100/0.18),transparent)]" />
-        <div className="relative flex items-end gap-6 self-start">
-          <Image src="/marca/logo-vertical-branco.png" alt="Vittalis Saúde" width={720} height={218} priority className="w-[11rem]" />
-          <span className="mb-1 h-10 w-px bg-white/20" aria-hidden />
-          <Marca clara tamanho="lg" />
-        </div>
-        <div className="relative max-w-md">
-          <Image src="/app/icone-512.png" alt="" width={512} height={512} className="h-[76px] w-[76px] drop-shadow-[0_16px_28px_rgb(0_0_0/0.35)]" />
-          <h2 className="mt-7 text-[38px] font-bold leading-[1.08] tracking-[-0.035em] text-white">
-            O atendimento de consultas
-            <br />e terapias, num lugar só.
-          </h2>
-          <p className="mt-4 text-[16px] leading-relaxed text-white/65">
-            O VittaConsult é o CRM de WhatsApp da equipe: cada lead chega, alguém assume, e a conversa segue até o agendamento.
-          </p>
-          <ul className="mt-9 space-y-5">
-            {DESTAQUES.map((d) => (
-              <li key={d.titulo} className="flex gap-3.5">
-                <span className={`mt-0.5 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b ${d.cor} text-white shadow-[0_8px_18px_-8px_rgb(0_0_0/0.5)]`}>
-                  <Icone nome={d.icone} className="h-[20px] w-[20px]" />
-                </span>
-                <div>
-                  <p className="text-[15px] font-semibold text-white">{d.titulo}</p>
-                  <p className="mt-0.5 text-[14px] leading-snug text-white/55">{d.texto}</p>
+    <main className="flex min-h-dvh flex-col bg-[#f6f8fa] lg:flex-row">
+      {/* ═══ ESQUERDA · IDENTIDADE (petróleo do VittaMed) ═══ */}
+      <section className="vc-vm-arte relative overflow-hidden text-white lg:min-h-dvh lg:w-[55%]">
+        <div aria-hidden className="pointer-events-none absolute -left-32 -top-48 h-[620px] w-[620px] rounded-full blur-[140px]" style={{ background: "rgba(0,169,206,.22)" }} />
+        <div aria-hidden className="pointer-events-none absolute -bottom-56 right-0 h-[520px] w-[520px] rounded-full blur-[150px]" style={{ background: "rgba(201,162,39,.10)" }} />
+        <svg viewBox="0 0 400 340" aria-hidden className="pointer-events-none absolute -right-24 top-1/2 hidden w-[620px] max-w-none -translate-y-1/2 lg:block" style={{ opacity: 0.09 }}>
+          <g fill="none" stroke="#e9cf9a" strokeWidth="1.1" strokeLinejoin="round">
+            <path d="M80 20h240l70 90-190 220L10 110z" />
+            <path d="M10 110h380M80 20l50 90 70-90 70 90 50-90M130 110l70 220 70-220" />
+          </g>
+        </svg>
+
+        <div className="vc-vm-entrada relative z-10 flex h-full flex-col justify-between gap-5 px-7 py-7 sm:px-10 sm:py-10 lg:px-12 lg:py-12 xl:py-14">
+          <div className="flex items-center justify-between gap-4">
+            <Image src="/marca/logo-vertical-branco.png" alt="Vittalis Saúde" width={720} height={218} priority className="h-11 w-auto object-contain lg:h-14 xl:h-16" />
+            <span className="hidden items-center gap-2 rounded-full px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.22em] sm:inline-flex" style={{ background: "rgba(201,162,39,.10)", border: "1px solid rgba(233,207,154,.38)", color: "#efd9a8" }}>
+              <span style={{ letterSpacing: 0 }}>✦</span> VittaConsult
+            </span>
+          </div>
+
+          <div className="max-w-[640px] xl:max-w-[860px]">
+            <p className="text-[11px] font-bold uppercase tracking-[0.3em]" style={{ color: "rgba(233,207,154,.8)" }}>Área da equipe de atendimento</p>
+            <h2 className="vc-vm-titulo mt-2 text-[28px] font-extrabold leading-[1.04] tracking-[-0.03em] sm:text-[42px]">
+              CRM de Consultas{" "}
+              <span style={{ background: "linear-gradient(100deg, #f4e2b8 0%, #e2c06b 45%, #b8913a 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>e Terapias</span>
+            </h2>
+            <div className="mt-5 hidden h-px w-20 lg:block" style={{ background: "linear-gradient(90deg, #e9cf9a, rgba(233,207,154,0))" }} />
+            <p className="mt-4 hidden max-w-md text-[15px] font-light lg:block leading-relaxed text-white/75 lg:text-[17px] xl:text-[19px]">Cada conversa é o começo do cuidado de uma família.</p>
+
+            <div className="vc-vm-servicos mt-10 hidden gap-3 lg:grid lg:grid-cols-3 xl:gap-4">
+              {GRUPOS.map((g) => (
+                <div key={g.titulo} className="vc-vm-cartao rounded-2xl" style={{ background: "linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.03))", border: "1px solid rgba(255,255,255,.10)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.08)" }}>
+                  <span className="vc-vm-ico grid place-items-center rounded-xl" style={{ background: `${g.cor}1f`, border: `1px solid ${g.cor}55` }}><IconeGrupo nome={g.icone} cor={g.cor} /></span>
+                  <p className="vc-vm-cartao-tit mt-3 font-bold uppercase tracking-[0.14em] text-white">{g.titulo}</p>
+                  <ul className="vc-vm-lista mt-2.5">
+                    {g.itens.map((i) => (
+                      <li key={i} className="flex gap-1.5 leading-snug text-white/75"><span aria-hidden style={{ color: g.cor }}>·</span><span>{i}</span></li>
+                    ))}
+                  </ul>
                 </div>
-              </li>
-            ))}
-          </ul>
+              ))}
+            </div>
+          </div>
+
+          <div className="hidden items-end justify-between gap-4 border-t pt-5 lg:flex" style={{ borderColor: "rgba(255,255,255,.12)" }}>
+            <span className="text-[17px] italic text-white/90" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>“Sua vida é preciosa”</span>
+            <span className="text-[12px] tracking-wide text-white/45">Jardim Renascença · São Luís, MA</span>
+          </div>
         </div>
-        <p className="relative text-xs text-white/35">Vittalis Saúde · São Luís-MA</p>
       </section>
 
-      <section className="relative flex items-center justify-center overflow-hidden bg-fundo px-5 py-10">
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[-220px] h-[460px] w-[720px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(0_184_192/0.22),transparent)] lg:hidden" />
-        <div className="relative w-full max-w-[23rem]">
-          <div className="mb-8 text-center lg:hidden">
-            <Image src="/app/icone-512.png" alt="Ícone do VittaConsult" width={512} height={512} priority className="mx-auto h-[84px] w-[84px] drop-shadow-[0_14px_24px_rgb(10_110_140/0.35)]" />
-            <p className="mt-5 text-[34px] font-bold tracking-[-0.03em] text-carvao-900">VittaConsult</p>
-            <p className="mt-0.5 text-[15px] text-carvao-500">Vittalis Saúde · Consultas e Terapias</p>
-          </div>
-          <div className="mb-6 hidden lg:block">
-            <h1 className="text-[30px] font-bold tracking-[-0.025em] text-carvao-900">Entrar</h1>
-            <p className="mt-1 text-[15px] text-carvao-500">O CPF e a senha do VittaMed, ou o seu e-mail da Vittalis.</p>
-          </div>
-          <h1 className="sr-only lg:hidden">Entrar no VittaConsult</h1>
-          <div className="cartao p-6">
+      {/* ═══ DIREITA · ACESSO (cartão branco elevado) ═══ */}
+      <section className="vc-vm-acesso relative flex flex-1 items-center justify-center px-5 py-10 sm:px-8">
+        <div className="vc-surge w-full max-w-[440px]">
+          <div className="vc-vm-cartao-acesso rounded-[28px] px-7 py-8 sm:px-10 sm:py-10">
+            <div className="flex items-center justify-between">
+              <Image src="/marca/logo-vertical-colorida.png" alt="Vittalis Saúde" width={720} height={218} priority className="logo-claro h-11 w-auto object-contain" />
+              <Image src="/marca/logo-vertical-branco.png" alt="" width={720} height={218} className="logo-escuro h-11 w-auto object-contain" />
+              <span className="vc-vm-seguro inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em]">
+                <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="4" y="11" width="16" height="10" rx="2.5" /><path d="M8 11V7a4 4 0 018 0v4" /></svg>
+                Acesso seguro
+              </span>
+            </div>
+            <div className="mt-6 h-px" style={{ background: "linear-gradient(90deg, rgba(201,162,39,.55), rgba(201,162,39,0))" }} />
+            <Saudacao />
+            <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-carvao-900 sm:text-[30px]">Boas-vindas ao VittaConsult</h1>
+            <p className="mb-7 mt-2 text-[14.5px] text-carvao-500">Entre com o seu CPF e a mesma senha do VittaMed para abrir as suas conversas.</p>
             <FormularioLogin />
+            <p className="mt-6 text-center text-[13px] text-carvao-500">Esqueceu a senha? <span className="font-semibold text-vitta-700">Fale com a Direção.</span></p>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-carvao-500">
+            <span>🔒 Conexão protegida</span>
+            <span aria-hidden className="text-carvao-300">•</span>
+            <span>🛡️ Dados protegidos (LGPD)</span>
+            <span aria-hidden className="text-carvao-300">•</span>
+            <span>Acesso restrito à equipe</span>
           </div>
         </div>
       </section>

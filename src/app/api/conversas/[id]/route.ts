@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sessaoLiberada } from "@/lib/auth";
-import { abrirConversa, assumir, transferir, mudarSetor, resolver, renomearContato, marcarPotencial, paraTela } from "@/lib/conversas";
+import { abrirConversa, assumir, transferir, mudarSetor, resolver, renomearContato, marcarPotencial, mudarEtapa, paraTela } from "@/lib/conversas";
 import type { Setor } from "@/generated/prisma/enums";
 import { familiaDoTelefone } from "@/lib/sincronizar";
 
@@ -24,7 +24,8 @@ type Acao =
   | { acao: "setor"; setor: Setor | null }
   | { acao: "resolver"; resolvida: boolean }
   | { acao: "renomear"; nome: string }
-  | { acao: "potencial"; fora: boolean };
+  | { acao: "potencial"; fora: boolean }
+  | { acao: "etapa"; etapa: string | null };
 
 /** As acoes de gestao da conversa. Cada uma refaz a pergunta da permissao no servidor. */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
@@ -40,6 +41,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     else if (a.acao === "resolver") c = await resolver(s, id, a.resolvida);
     else if (a.acao === "renomear") c = await renomearContato(s, id, a.nome);
     else if (a.acao === "potencial") c = await marcarPotencial(s, id, a.fora);
+    else if (a.acao === "etapa") c = await mudarEtapa(s, id, a.etapa);
     else return NextResponse.json({ erro: "Ação desconhecida" }, { status: 400 });
     return NextResponse.json({ conversa: c ? paraTela(c, s) : null });
   } catch (e) {

@@ -13,7 +13,7 @@ import { avisar } from "../ilha";
 import Balao from "./balao";
 import Gravador from "./gravador";
 import { rotuloDia } from "@/lib/datas";
-import { pedir, ROTULO_SETOR, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
+import { corDoNome, pedir, ROTULO_SETOR, type Conversa, type Eu, type Familia, type Mensagem } from "./tipos";
 import FaixaFamilia from "./faixa-familia";
 import FolhaCartao from "./folha-cartao";
 import AnuncioDestaque from "./anuncio-destaque";
@@ -21,6 +21,7 @@ import { mensagemEndereco } from "@/lib/cartao";
 import { tocarEnvio } from "@/lib/som";
 import { Campo, Escolhas } from "@/components/formulario";
 import { LIMITE } from "@/lib/limites";
+import { ETAPAS } from "@/lib/etapas";
 
 /* recados prontos da transferência: o comum vira toque, o resto se escreve */
 const RECADOS = ["Quer horário de manhã", "Quer horário à tarde", "Já mandei os valores", "Pediu pra ligar", "Está decidindo com a família"];
@@ -176,6 +177,11 @@ export default function ConversaAberta({
     }
   }
 
+  // quanto tempo o cliente esta esperando (falou por ultimo): no VittaHub isso fica a vista no cabecalho
+  const esperandoMin = conversa.ultimaDirecao === "ENTRADA" && conversa.status !== "RESOLVIDA" ? Math.max(0, Math.round((agora - new Date(conversa.ultimaMensagemEm).getTime()) / 60000)) : null;
+  const esperandoTxt = esperandoMin === null ? "" : esperandoMin < 60 ? `${esperandoMin} min` : esperandoMin < 1440 ? `${Math.floor(esperandoMin / 60)} h` : `${Math.floor(esperandoMin / 1440)} d`;
+  const telDiscar = conversa.telefone.includes("•") ? "" : conversa.telefone.replace(/\D/g, "");
+
   const podeGerir = eu.papel === "MASTER" || eu.papel === "GESTAO" || conversa.minha || (eu.papel === "SUPERVISAO" && (!conversa.setor || eu.setores.includes(conversa.setor)));
 
   // grupos por dia, com a pilula de data
@@ -193,19 +199,24 @@ export default function ConversaAberta({
   return (
     <section className="flex h-full min-h-0 flex-1 flex-col">
       {/* cabecalho */}
-      <header className="vidro sticky top-0 z-10 flex items-center gap-2 border-b border-separador px-2 py-2 lg:px-4">
+      <header className="vc-cabecalho-chat vidro sticky top-0 z-10 flex items-center gap-2 border-b border-separador px-2 py-2 lg:px-4">
         <button type="button" onClick={onVoltar} aria-label="Voltar pra lista" className="flex h-10 w-10 items-center justify-center rounded-full text-carvao-600 transition active:scale-90 lg:hidden">
           <Icone nome="voltar" className="h-6 w-6" />
         </button>
-        <Avatar nome={conversa.nome} cor={conversa.responsavel?.cor ?? "#6e6e73"} tamanho={40} />
-        <button type="button" onClick={() => setFolha("renomear")} className="min-w-0 flex-1 text-left">
-          <p className="truncate text-[16px] font-semibold text-carvao-900">{conversa.nome}</p>
-          <p className="truncate text-[12px] text-carvao-500">
-            {conversa.codigo} · {conversa.telefone}
-            {conversa.setor ? ` · ${ROTULO_SETOR[conversa.setor]}` : ""}
-            {conversa.responsavel ? ` · ${conversa.minha ? "sua carteira" : conversa.responsavel.nome}` : " · sem dona"}
+        <Avatar nome={conversa.nome} cor={corDoNome(conversa.nome)} tamanho={42} />
+        <button type="button" onClick={() => setFolha("renomear")} title="Corrigir o nome do cliente" className="min-w-0 flex-1 text-left">
+          <p className="truncate text-[16px] font-bold tracking-tight text-carvao-900">{conversa.nome}</p>
+          <p className="flex min-w-0 items-center gap-1.5 overflow-hidden text-[12px] text-carvao-500">
+            <span className="vc-tag shrink-0">{conversa.codigo}</span>
+            <span className="hidden truncate sm:inline">{conversa.telefone}</span>
+            {esperandoMin !== null ? <span className="vc-esperando hidden shrink-0 sm:inline" title={`Cliente esperando resposta há ${esperandoTxt}`}>⏳ esperando {esperandoTxt}</span> : null}
           </p>
         </button>
+        {telDiscar ? (
+          <a href={`tel:+${telDiscar}`} aria-label="Ligar pro cliente" title="Ligar pro cliente" className="hidden h-10 w-10 items-center justify-center rounded-full text-carvao-600 transition hover:bg-preenche active:scale-90 sm:flex">
+            <Icone nome="telefone" className="h-5 w-5" />
+          </a>
+        ) : null}
         {!conversa.responsavel ? (
           <button type="button" onClick={() => acao({ acao: "assumir" }, "Agora é da sua carteira")} className="botao-primario h-9 px-3.5 text-[13px]">
             Assumir
@@ -222,6 +233,42 @@ export default function ConversaAberta({
           </>
         ) : null}
       </header>
+
+      {/* faixa de contexto no jeito do VittaHub: setor, quem cuida e a etapa do funil (um toque muda; nada vai pro cliente) */}
+      <div className="vc-contexto" data-testid="contexto-conversa">
+        <div className="vc-contexto-linha">
+          <span className="vc-cx-item"><b>Interesse</b>{conversa.setor ? ROTULO_SETOR[conversa.setor] : "A definir"}</span>
+          <span className="vc-cx-item"><b>Responsável</b>{conversa.responsavel ? (conversa.minha ? "Você" : conversa.responsavel.nome.split(" ")[0]) : "Sem dona"}</span>
+          {esperandoMin !== null ? <span className="vc-esperando sm:hidden">⏳ esperando {esperandoTxt}</span> : null}
+          {telDiscar ? (
+            <a href={`tel:+${telDiscar}`} className="vc-cx-item vc-cx-ligar sm:hidden"><Icone nome="telefone" className="h-3.5 w-3.5" />Ligar</a>
+          ) : null}
+        </div>
+        <div className="vc-etapas" role="radiogroup" aria-label="Etapa do atendimento" data-testid="etapas">
+          {ETAPAS.map((e, k) => {
+            const atual = ETAPAS.findIndex((x) => x.k === (conversa.etapa ?? "contato"));
+            const estado = e.k === (conversa.etapa ?? "contato") ? "atual" : e.k !== "perdido" && atual >= 0 && k < atual && ETAPAS[atual].k !== "perdido" ? "feita" : "";
+            return (
+              <button
+                key={e.k}
+                type="button"
+                role="radio"
+                aria-checked={estado === "atual"}
+                disabled={!podeGerir}
+                title={e.dica}
+                data-estado={estado || undefined}
+                data-perdido={e.k === "perdido" || undefined}
+                onClick={() => (e.k === (conversa.etapa ?? "contato") ? null : acao({ acao: "etapa", etapa: e.k }, `Etapa: ${e.r}`))}
+                className="vc-etapa"
+              >
+                {estado === "feita" ? <Icone nome="check" className="h-3 w-3" /> : null}
+                {e.r}
+              </button>
+            );
+          })}
+        </div>
+        <p className="vc-etapa-dica"><b>Pra avançar:</b> {ETAPAS.find((e) => e.k === (conversa.etapa ?? "contato"))?.dica}</p>
+      </div>
 
       {/* faixa de contexto: quem e o paciente (vem do VittaMed) e o anuncio */}
       {familia?.pacientes.length ? <FaixaFamilia familia={familia} /> : null}
@@ -251,6 +298,7 @@ export default function ConversaAberta({
             {/* atalhos curtos no jeito do iOS (16/12): ícone + uma palavra; o nome inteiro fica na dica */}
             <button type="button" onClick={() => setFolha("cartao")} title="Cartão de agendamento" aria-label="Cartão de agendamento" className="vc-atalho"><Icone nome="calendario" className="h-4 w-4" />Agendar</button>
             <button type="button" onClick={() => { setTexto(mensagemEndereco()); caixa.current?.focus(); }} title="Pôr o endereço da clínica na caixa" aria-label="Endereço" className="vc-atalho"><Icone nome="pino" className="h-4 w-4" />Endereço</button>
+            {respostas.length ? <button type="button" onClick={() => { setTexto("/"); caixa.current?.focus(); }} title="Respostas prontas da clínica" aria-label="Respostas prontas" className="vc-atalho"><Icone nome="conversa" className="h-4 w-4" />Respostas</button> : null}
           </div>
         ) : null}
         {conversa.optOut ? (

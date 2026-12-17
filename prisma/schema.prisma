@@ -148,6 +148,8 @@ model Conversa {
   etiquetas          String[]       @default([])
   /// a equipe tirou da lista de Clientes em Potencial ("nao e potencial")
   potencialFora      Boolean        @default(false)
+  /// etapa do funil que a equipe marcou (lib/etapas.ts): contato, conversa, proposta, agendado, fechado, perdido
+  etapa              String?
   criadaEm           DateTime       @default(now())
 
   mensagens Mensagem[]

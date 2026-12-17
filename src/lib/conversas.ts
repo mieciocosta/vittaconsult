@@ -10,6 +10,8 @@ import type { Direcao, Setor, StatusMensagem, TipoMensagem } from "@/generated/p
 import type { Prisma } from "@/generated/prisma/client";
 import * as wa from "./whatsapp";
 import { cabe } from "./limites";
+import { inicioDoDia } from "./datas";
+import { ehEtapa } from "./etapas";
 
 /** O Prisma 7 guarda Bytes como Uint8Array sobre ArrayBuffer puro: o Buffer vira uma copia nesse formato. */
 export function paraBytes(buf: Buffer): Uint8Array<ArrayBuffer> {
@@ -60,6 +62,7 @@ const SELECT_CONVERSA = {
   ultimaDirecao: true,
   ultimaDoClienteEm: true,
   etiquetas: true,
+  etapa: true,
   criadaEm: true,
   contato: { select: { id: true, waId: true, codigo: true, nome: true, optOut: true, anuncioTitulo: true, anuncioTexto: true, anuncioEm: true } },
   responsavel: { select: { id: true, nome: true, cor: true } },
@@ -87,6 +90,7 @@ export type ConversaTela = {
   optOut: boolean;
   anuncio: { titulo: string | null; texto: string | null; em: string | null } | null;
   etiquetas: string[];
+  etapa: string | null;
 };
 
 export function paraTela(c: ConversaBruta, s: Pick<Sessao, "id" | "papel">): ConversaTela {
@@ -110,6 +114,7 @@ export function paraTela(c: ConversaBruta, s: Pick<Sessao, "id" | "papel">): Con
     optOut: c.contato.optOut,
     anuncio: c.contato.anuncioTitulo || c.contato.anuncioTexto ? { titulo: c.contato.anuncioTitulo, texto: c.contato.anuncioTexto, em: c.contato.anuncioEm?.toISOString() ?? null } : null,
     etiquetas: c.etiquetas,
+    etapa: c.etapa,
   };
 }
 
@@ -210,12 +215,21 @@ export async function listarConversas(s: Sessao, caixa: Caixa, busca = ""): Prom
 
 export async function contarCaixas(s: Sessao) {
   const visivel = whereVisivel(s);
-  const [leads, minhas, naoLidas] = await Promise.all([
+  const [leads, minhas, naoLidas, hoje] = await Promise.all([
     prisma.conversa.count({ where: { AND: [visivel, { responsavelId: null, status: "ABERTA", ultimaMensagemEm: { gte: new Date(Date.now() - 7 * 86400000) } }] } }),
     prisma.conversa.count({ where: { responsavelId: s.id, status: "ABERTA" } }),
     prisma.conversa.aggregate({ where: { AND: [visivel, { status: "ABERTA" }] }, _sum: { naoLidas: true } }),
+    // 📥 Leads de hoje (o quadro do pé do menu, como no VittaHub): conversa que nasceu hoje no relógio de São Luís
+    prisma.conversa.groupBy({ by: ["setor"], where: { AND: [visivel, { criadaEm: { gte: inicioDoDia() } }] }, _count: { _all: true } }),
   ]);
-  return { leads, minhas, naoLidas: naoLidas._sum.naoLidas ?? 0 };
+  const leadsHoje = { total: 0, consultas: 0, terapias: 0, semSetor: 0 };
+  for (const g of hoje) {
+    leadsHoje.total += g._count._all;
+    if (g.setor === "CONSULTAS") leadsHoje.consultas += g._count._all;
+    else if (g.setor === "TERAPIAS") leadsHoje.terapias += g._count._all;
+    else leadsHoje.semSetor += g._count._all;
+  }
+  return { leads, minhas, naoLidas: naoLidas._sum.naoLidas ?? 0, leadsHoje };
 }
 
 export async function abrirConversa(s: Sessao, id: string) {
@@ -581,5 +595,15 @@ export async function marcarPotencial(s: Sessao, id: string, fora: boolean) {
   if (!c || !podeVer(s, c)) throw new Error("Conversa não encontrada.");
   const r = await prisma.conversa.update({ where: { id }, data: { potencialFora: fora }, select: SELECT_CONVERSA });
   await auditar(s.id, fora ? "tirou_potencial" : "voltou_potencial", id);
+  return r;
+}
+
+/** 🧭 A etapa do funil (lib/etapas.ts): só quem gere a conversa; nada vai pro cliente. */
+export async function mudarEtapa(s: Sessao, conversaId: string, etapa: string | null) {
+  const c = await gerivel(s, conversaId);
+  if (etapa !== null && !ehEtapa(etapa)) throw new Error("Etapa desconhecida.");
+  const r = await prisma.conversa.update({ where: { id: c.id }, data: { etapa }, select: SELECT_CONVERSA });
+  await auditar(s.id, "mudou_etapa", conversaId, { etapa });
+  emitir({ tipo: "conversa", conversaId, responsavelId: r.responsavelId, setor: r.setor, conversa: { id: conversaId } });
   return r;
 }

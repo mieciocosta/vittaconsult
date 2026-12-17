@@ -202,6 +202,7 @@ const COMANDOS = [
   `CREATE INDEX IF NOT EXISTS planos_paciente_idx ON planos("pacienteId");`,
   // Clientes em Potencial (16/12): a equipe tira quem nao e potencial
   `ALTER TABLE conversas ADD COLUMN IF NOT EXISTS "potencialFora" BOOLEAN NOT NULL DEFAULT false;`,
+  `ALTER TABLE conversas ADD COLUMN IF NOT EXISTS "etapa" TEXT;`,
   // 📣 Anuncio de origem com a arte (16/12)
   `ALTER TABLE contatos ADD COLUMN IF NOT EXISTS "anuncioFotoId" TEXT;`,
   `ALTER TABLE contatos ADD COLUMN IF NOT EXISTS "anuncioTipo" TEXT;`,
