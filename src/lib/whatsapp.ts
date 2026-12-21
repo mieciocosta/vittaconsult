@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { paraJpeg, paraMp3, paraMp4, paraNotaDeVoz, AVISO_AUDIO_FALHOU } from "./audio";
+import { demoLigado } from "./modo-teste";
 
 /**
  * O WhatsApp oficial da Meta (Cloud API). Nada de Z-API, Evolution ou
@@ -125,7 +126,7 @@ async function aguardarVez() {
 export type ResultadoEnvio = { ok: true; waId: string | null; waIdContato?: string | null } | { ok: false; erro: string; codigo: number | null };
 
 /** Modo de teste: sem a API oficial, a Meta e fingida (lib/demo.ts). Com ela configurada, nunca. */
-const simulado = () => !envioLigado() && String(process.env.VITTACONSULT_DEMO ?? "").trim().toLowerCase() === "true";
+const simulado = () => !envioLigado() && demoLigado();
 
 async function enviar(para: string, tipo: string, conteudo: unknown, extra: Record<string, unknown> = {}): Promise<ResultadoEnvio> {
   if (simulado()) {

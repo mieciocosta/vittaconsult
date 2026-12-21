@@ -18,6 +18,11 @@ export async function register() {
     await garantirContaDanielle().catch((e) => console.error("[vittaconsult] conta da Danielle:", e instanceof Error ? e.message : e));
     // O conversor de audio (ffmpeg) tem de existir: sem ele nenhum audio
     // gravado sai pro WhatsApp. Confere uma vez, por tras.
+    // 🧹 fim do teste (21/12, ordem do dono: "apaga os clientes fakes, deixa tudo limpo"):
+    // uma passada só apaga o que tem marca de teste; achou algo, o modo de teste
+    // fica encerrado de vez (nem semeia de novo, nem finge a Meta). Banco novo de
+    // teste local não tem nada marcado e segue com o modo de teste normal.
+    await encerrarTesteSeFor().catch((e) => console.error("[vittaconsult] limpeza do teste:", e instanceof Error ? e.message : e));
     // 🧪 modo de teste (VITTACONSULT_DEMO=true): clientes ficticios e a Meta fingida
     const { demoLigado, semearDemo, iniciarLeadsDeTeste } = await import("@/lib/demo");
     const wa = await import("@/lib/whatsapp");
@@ -50,3 +55,27 @@ export async function register() {
     console.error("[vittaconsult] falha ao preparar o banco:", erro);
   }
 }
+
+async function encerrarTesteSeFor() {
+  const { prisma } = await import("@/lib/prisma");
+  const { encerrarModoTeste } = await import("@/lib/modo-teste");
+  const cfg = (chave: string) => prisma.configuracao.findUnique({ where: { chave } });
+  const grava = (chave: string, valor: object) => prisma.configuracao.upsert({ where: { chave }, create: { chave, valor }, update: { valor } });
+  if (await cfg("modo_teste_encerrado")) {
+    encerrarModoTeste();
+    return;
+  }
+  const FLAG = "seed_limpeza_teste_2026-12-21";
+  if (await cfg(FLAG)) return;
+  const { limparDadosDeTeste } = await import("@/lib/demo");
+  const r = await limparDadosDeTeste();
+  await grava(FLAG, { ...r, em: new Date().toISOString() });
+  if (r.clientes + r.pacientes + r.profissionais > 0) {
+    await grava("modo_teste_encerrado", { em: new Date().toISOString() });
+    encerrarModoTeste();
+    const { auditar } = await import("@/lib/auditoria");
+    await auditar(null, "limpou_dados_de_teste", null, r);
+  }
+  console.log(`[vittaconsult] 🧹 dados de teste: ${JSON.stringify(r)}`);
+}
+

@@ -14,7 +14,8 @@ import type { TipoMensagem } from "@/generated/prisma/enums";
  * nenhum. Com a API oficial configurada, o modo de teste NAO manda mais
  * nada sozinho (so a semente continua, se a base estiver vazia).
  */
-export const demoLigado = () => String(process.env.VITTACONSULT_DEMO ?? "").trim().toLowerCase() === "true";
+import { demoLigado } from "./modo-teste";
+export { demoLigado };
 
 const CLIENTES = [
   { waId: "5598900000001", nome: "Mariana Exemplo", abertura: "Boa tarde! Gostaria de saber o valor da consulta com neuropediatra para o meu filho de 4 anos.", setor: "CONSULTAS" },
@@ -104,6 +105,7 @@ export function iniciarLeadsDeTeste() {
   let n = 0;
   const tique = () => {
     leadRelogio = setTimeout(async () => {
+      if (!demoLigado()) return; // o teste foi encerrado: nenhum lead fictício a mais
       try {
         n++;
         const waId = `559890001${String(1000 + n).slice(-4)}`;
@@ -116,3 +118,43 @@ export function iniciarLeadsDeTeste() {
   };
   tique();
 }
+
+/* ─── 🧹 Fim do teste (21/12, ordem do dono: "apaga as conversas de teste, os
+   clientes fakes, tudo aquilo que for marcado; deixa tudo limpo") ──────────
+   O que é de TESTE tem marca, então nada de verdade vai junto:
+     · cliente com mensagem de id "demo." (semente, lead de 4 em 4 min e as
+       respostas fingidas) ou um dos 5 números fictícios da semente;
+     · paciente com origem DEMO (atendimentos e planos vão junto);
+     · profissional fictício da semente (9001 a 9003, nome "… Exemplo");
+     · o anúncio de exemplo ("demo-anuncio").
+   Some junto tudo que pendurava neles (conversas, mensagens, cliques de anúncio
+   e os arquivos: fotos, áudios, PDFs e a arte). A Auditoria fica: é o histórico
+   da direção, e ela só guarda ids e nomes de ação. Uma passada só (flag), e com
+   o teste encerrado o modo de teste nunca mais semeia nada. */
+const SEMENTE = CLIENTES.map((c) => c.waId);
+
+export async function limparDadosDeTeste() {
+  const marcados = await prisma.mensagem.findMany({ where: { waId: { startsWith: "demo." } }, select: { conversa: { select: { contatoId: true } } } });
+  const porNumero = await prisma.contato.findMany({ where: { waId: { in: SEMENTE } }, select: { id: true } });
+  const contatoIds = [...new Set([...marcados.map((m) => m.conversa.contatoId), ...porNumero.map((c) => c.id)])];
+  const contatos = contatoIds.length ? await prisma.contato.findMany({ where: { id: { in: contatoIds } }, select: { id: true, anuncioFotoId: true } }) : [];
+  const deMensagem = contatoIds.length
+    ? await prisma.mensagem.findMany({ where: { conversa: { contatoId: { in: contatoIds } }, midiaId: { not: null } }, select: { midiaId: true } })
+    : [];
+  const midiaIds = [...new Set([...deMensagem.map((m) => m.midiaId!), ...contatos.map((c) => c.anuncioFotoId).filter((x): x is string => !!x)])];
+  const derivadas = midiaIds.length ? await prisma.midia.findMany({ where: { derivadaDe: { in: midiaIds } }, select: { id: true } }) : [];
+  const todasMidias = [...midiaIds, ...derivadas.map((d) => d.id)];
+
+  const r = await prisma.$transaction(async (tx) => {
+    const conversas = contatoIds.length ? await tx.conversa.count({ where: { contatoId: { in: contatoIds } } }) : 0;
+    const mensagens = contatoIds.length ? await tx.mensagem.count({ where: { conversa: { contatoId: { in: contatoIds } } } }) : 0;
+    const c = contatoIds.length ? await tx.contato.deleteMany({ where: { id: { in: contatoIds } } }) : { count: 0 };
+    const m = todasMidias.length ? await tx.midia.deleteMany({ where: { id: { in: todasMidias } } }) : { count: 0 };
+    const a = await tx.anuncio.deleteMany({ where: { adId: "demo-anuncio" } });
+    const p = await tx.paciente.deleteMany({ where: { origem: "DEMO" } });
+    const pr = await tx.profissional.deleteMany({ where: { externoId: { in: [9001, 9002, 9003] }, nome: { endsWith: "Exemplo" } } });
+    return { clientes: c.count, conversas, mensagens, arquivos: m.count, anuncios: a.count, pacientes: p.count, profissionais: pr.count };
+  });
+  return r;
+}
+
