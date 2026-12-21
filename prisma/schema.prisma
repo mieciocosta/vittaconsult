@@ -237,6 +237,21 @@ model Auditoria {
   @@map("auditoria")
 }
 
+/// 🛡️ Cada vez que uma trava contra banimento segurou um modelo (lib/travas.ts):
+/// o codigo, o motivo e so o FINAL do telefone (nunca o numero inteiro).
+model BloqueioMeta {
+  id        String   @id @default(cuid())
+  codigo    String
+  motivo    String
+  finalFone String?
+  origem    String?
+  usuarioId String?
+  criadoEm  DateTime @default(now())
+
+  @@index([criadoEm])
+  @@map("meta_bloqueios")
+}
+
 model Configuracao {
   chave        String   @id
   valor        Json

@@ -20,7 +20,8 @@ export async function register() {
     // gravado sai pro WhatsApp. Confere uma vez, por tras.
     // 🧪 modo de teste (VITTACONSULT_DEMO=true): clientes ficticios e a Meta fingida
     const { demoLigado, semearDemo, iniciarLeadsDeTeste } = await import("@/lib/demo");
-    const { envioLigado } = await import("@/lib/whatsapp");
+    const wa = await import("@/lib/whatsapp");
+    const { envioLigado } = wa;
     if (demoLigado()) {
       await semearDemo();
       if (!envioLigado()) iniciarLeadsDeTeste();
@@ -38,6 +39,11 @@ export async function register() {
     // 📣 nomes e artes dos anuncios pela API da Meta (so com META_ADS_READ_TOKEN)
     const { iniciarAnuncios } = await import("@/lib/anuncios");
     iniciarAnuncios();
+    // 🛡️ de 10 em 10 min pergunta à Meta a saúde do número (qualidade, LIMITED/BLOCKED): ruim = modelos pausam
+    if (wa.credenciais()) {
+      const { iniciarVigiaMeta } = await import("@/lib/travas");
+      iniciarVigiaMeta();
+    }
     const { prepararConversor } = await import("@/lib/audio");
     prepararConversor().then((e) => console.log(`[vittaconsult] conversor de áudio: ${e.ok ? "ok" : `FALHOU (${e.erro})`}`));
   } catch (erro) {

@@ -44,7 +44,7 @@ const corpo = (value, field = "messages") => JSON.stringify({ object: "whatsapp_
   confere(r5.status === 200, "o mesmo clique reenviado pela Meta não derruba nada (e não duplica)");
   await new Promise((r) => setTimeout(r, 2500)); // o servidor baixa a arte DEPOIS de responder 200
   srv.close();
-  const eco = corpo({ messages: [{ id: `wamid.eco.${Date.now()}`, from: "5598970000000", to: "5598900009999", timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: "Olá! Respondendo pelo celular" } }] }, "smb_message_echoes");
+  const eco = corpo({ message_echoes: [{ id: `wamid.eco.${Date.now()}`, from: "5598970000000", to: "5598900009999", timestamp: String(Math.floor(Date.now() / 1000)), type: "text", text: { body: "Olá! Respondendo pelo celular" } }] }, "smb_message_echoes");
   const r3 = await fetch(`${BASE}/api/webhook/whatsapp`, { method: "POST", body: eco, headers: { "content-type": "application/json", "x-hub-signature-256": SEGREDO ? assina(eco) : "" } });
   confere(r3.status === 200, "eco do celular (coexistência) aceito");
   console.log(`\n${ok} ok · ${erros} erros`);

@@ -4,6 +4,7 @@ import * as wa from "./whatsapp";
 import { receberMensagem, atualizarStatus, type Entrada } from "./conversas";
 import { prisma } from "./prisma";
 import { emitir } from "./eventos";
+import { avisoQualidade, avisoConta, avisoAlerta, avisoModelo } from "./travas";
 import type { TipoMensagem } from "@/generated/prisma/enums";
 
 /**
@@ -39,6 +40,8 @@ type Valor = {
   metadata?: { phone_number_id?: string };
   contacts?: { wa_id: string; profile?: { name?: string } }[];
   messages?: Msg[];
+  /** smb_message_echoes: o que a equipe mandou pelo app do celular vem AQUI, nao em messages (lição do VittaHub) */
+  message_echoes?: Msg[];
   statuses?: Status[];
 };
 export type CorpoWebhook = { object?: string; entry?: { changes?: { field?: string; value?: Valor }[] }[] };
@@ -128,6 +131,15 @@ async function traduzir(m: Msg, contatos: Valor["contacts"], eco: boolean): Prom
   }
 }
 
+/* Avisos que nao sao mensagem: a qualidade do numero, a conta, os alertas e os
+   modelos. Assine esses campos no webhook do app da Meta (a tela WhatsApp lista). */
+const AVISOS: Record<string, (v: Record<string, unknown>) => Promise<void>> = {
+  phone_number_quality_update: avisoQualidade,
+  account_update: avisoConta,
+  account_alerts: avisoAlerta,
+  message_template_status_update: avisoModelo,
+};
+
 const STATUS: Record<string, "ENVIADA" | "ENTREGUE" | "LIDA" | "FALHOU"> = { sent: "ENVIADA", delivered: "ENTREGUE", read: "LIDA", failed: "FALHOU" };
 
 export async function processarWebhook(corpo: CorpoWebhook) {
@@ -136,10 +148,16 @@ export async function processarWebhook(corpo: CorpoWebhook) {
     for (const ch of entry.changes ?? []) {
       const v = ch.value;
       if (!v) continue;
+      // 🛡️ avisos da Meta sobre o numero e a conta (travas contra banimento, lib/travas.ts)
+      const aviso = AVISOS[ch.field ?? ""];
+      if (aviso) {
+        await aviso(v as unknown as Record<string, unknown>).catch((e) => console.error(`[vittaconsult] webhook ${ch.field}:`, String((e as Error).message).slice(0, 160)));
+        continue;
+      }
       const meu = wa.numeroId();
       if (meu && v.metadata?.phone_number_id && v.metadata.phone_number_id !== meu) continue; // outro numero: ignorado
       const eco = ch.field === "smb_message_echoes";
-      for (const m of v.messages ?? []) {
+      for (const m of (eco ? (v.message_echoes ?? v.messages) : v.messages) ?? []) {
         try {
           const e = await traduzir(m, v.contacts, eco);
           if (e && (await receberMensagem(e))) recebidas++;

@@ -12,6 +12,8 @@ import * as wa from "./whatsapp";
 import { cabe } from "./limites";
 import { inicioDoDia } from "./datas";
 import { ehEtapa } from "./etapas";
+import { ehPedidoDeParar, categoriaPermitida } from "./travas-regras";
+import { podeIniciar, registrarBloqueio } from "./travas";
 
 /** O Prisma 7 guarda Bytes como Uint8Array sobre ArrayBuffer puro: o Buffer vira uma copia nesse formato. */
 export function paraBytes(buf: Buffer): Uint8Array<ArrayBuffer> {
@@ -269,7 +271,6 @@ export type Entrada = {
   anuncio?: { id: string | null; titulo: string | null; texto: string | null; url: string | null; tipo?: string | null; ctwaClid: string | null; foto?: { buf: Buffer; mime: string } | null } | null;
 };
 
-const OPT_OUT = /^\s*(parar|pare|sair|cancelar|n[aã]o quero (mais )?receber|descadastrar|stop)\b/i;
 
 /** Palavras que dizem a area que o cliente procura (regra fixa, sem IA). */
 const RE_TERAPIA = /\b(terapia|fono|fonoaudi|psic[oó]log|psicopedag|psicomotric|terapeuta ocupacional|\bto\b|aba\b|musicoterap|fisioterap|nutri|sess[aã]o|sess[oõ]es)/i;
@@ -344,8 +345,11 @@ export async function receberMensagem(e: Entrada) {
   }
   const atualizada = await prisma.conversa.update({ where: { id: conversa.id }, data: dados, select: SELECT_CONVERSA });
 
-  if (!e.eco && e.tipo === "TEXTO" && e.texto && OPT_OUT.test(e.texto)) {
+  // 🛑 opt-out (regra do VittaHub): a mensagem inteira e o pedido ("parar", "sair", "nao quero receber").
+  // "Quero cancelar a consulta" NAO conta. Modelo nunca mais sai; a equipe ainda responde o que ele perguntar.
+  if (!e.eco && e.tipo === "TEXTO" && ehPedidoDeParar(e.texto) && !contato.optOut) {
     await prisma.contato.update({ where: { id: contato.id }, data: { optOut: true, optOutEm: new Date() } });
+    await registrarBloqueio("OPT_OUT", "o cliente pediu para não receber mensagens da clínica", contato.waId, "cliente");
   }
 
   const mt = mensagemParaTela(msg);
@@ -368,12 +372,12 @@ export async function atualizarStatus(waId: string, status: StatusMensagem, erro
 
 /* ─── Saida (a equipe escrevendo) ─────────────────────────────────────── */
 
-type Alvo = { id: string; responsavelId: string | null; setor: Setor | null; contato: { waId: string; optOut: boolean }; ultimaDoClienteEm: Date | null; primeiraRespostaEm: Date | null };
+type Alvo = { id: string; responsavelId: string | null; setor: Setor | null; contato: { id: string; waId: string; optOut: boolean }; ultimaDoClienteEm: Date | null; primeiraRespostaEm: Date | null };
 
 async function alvoDe(s: Sessao, conversaId: string): Promise<Alvo> {
   const c = await prisma.conversa.findUnique({
     where: { id: conversaId },
-    select: { id: true, responsavelId: true, setor: true, ultimaDoClienteEm: true, primeiraRespostaEm: true, contato: { select: { waId: true, optOut: true } } },
+    select: { id: true, responsavelId: true, setor: true, ultimaDoClienteEm: true, primeiraRespostaEm: true, contato: { select: { id: true, waId: true, optOut: true } } },
   });
   if (!c || !podeEscrever(s, c)) throw new Error("Você não pode escrever nesta conversa.");
   return c;
@@ -437,7 +441,10 @@ export async function enviarMensagem(s: Sessao, conversaId: string, e: Envio): P
   } else if (e.tipo === "MODELO") {
     modelo = (await wa.listarModelos()).find((m) => m.nome === e.nome) ?? null;
     if (!modelo) throw new Error("Esse modelo não está aprovado na Meta.");
-    if (c.contato.optOut) throw new Error("O cliente pediu para não receber mensagens da clínica.");
+    if (!categoriaPermitida(modelo.categoria)) throw new Error("Só sai modelo de UTILIDADE (aviso de atendimento). Modelo de marketing não sai pelo VittaConsult.");
+    // 🛡️ modelo e a clinica PUXANDO conversa: passa pelas travas contra banimento (lib/travas.ts)
+    const t = await podeIniciar(c.contato, { texto: e.parametros.join(" \n "), origem: `modelo ${modelo.nome}`, usuarioId: s.id });
+    if (!t.ok) throw new Error(`Não saiu: ${t.motivo}.`);
     texto = wa.textoDoModelo(modelo, e.parametros);
     dados = { modelo: modelo.nome, parametros: e.parametros };
   } else {
@@ -497,7 +504,10 @@ export async function reenviar(s: Sessao, mensagemId: string): Promise<MensagemT
   else if (m.tipo === "MODELO") {
     const d = m.dados as { modelo: string; parametros: string[] } | null;
     const modelo = d ? (await wa.listarModelos()).find((x) => x.nome === d.modelo) : null;
-    r = modelo ? await wa.enviarModelo(c.contato.waId, modelo, d!.parametros) : { ok: false, erro: "Modelo não encontrado.", codigo: null };
+    const t = modelo ? await podeIniciar(c.contato, { texto: d!.parametros.join(" \n "), origem: `reenvio ${modelo.nome}`, usuarioId: s.id }) : null;
+    if (!modelo || !categoriaPermitida(modelo.categoria)) r = { ok: false, erro: "Modelo não encontrado ou não é de utilidade.", codigo: null };
+    else if (t && !t.ok) throw new Error(`Não saiu: ${t.motivo}.`);
+    else r = await wa.enviarModelo(c.contato.waId, modelo, d!.parametros);
   } else if (m.midia) {
     const tipo = TIPO_META[m.tipo as "IMAGEM"];
     r = await wa.enviarMidia(c.contato.waId, tipo, { buf: Buffer.from(m.midia.dados), mime: m.midia.mime, nome: m.midia.nome ?? "arquivo" }, { legenda: m.texto, respostaA: m.respostaA });

@@ -277,7 +277,7 @@ async function entrar(page) {
     // 🔎 Auditoria rica (só direção): o dia da pessoa, passo a passo, com a mídia que abriu
     await page.goto(`${BASE}/painel/auditoria`, { waitUntil: "load" });
     await page.waitForSelector("[data-testid=auditoria-pessoa]", { timeout: 15000 });
-    await page.locator("[data-testid=auditoria-pessoa]").first().click();
+    await page.locator("[data-testid=auditoria-pessoa]", { hasText: "Miécio" }).first().click();
     await page.waitForSelector("[data-testid=auditoria-dia]", { timeout: 15000 });
     const aud = await page.locator("[data-testid=auditoria-dia]").innerText();
     confere(/conversas abertas/i.test(aud) && /abriu a conversa de Mariana Exemplo \(VC-0001\)/.test(aud), "passos com quem, hora e a conversa (cliente e código)");

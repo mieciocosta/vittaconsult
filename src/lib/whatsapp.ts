@@ -295,6 +295,10 @@ export type ModeloMeta = {
 };
 
 let cacheModelos: { quando: number; lista: ModeloMeta[] } | null = null;
+/** Modelo aprovado, recusado ou pausado na Meta (webhook): a lista e lida de novo. */
+export const esquecerModelos = () => {
+  cacheModelos = null;
+};
 
 export async function listarModelos(forcar = false): Promise<ModeloMeta[]> {
   if (!credenciais() || !wabaId()) return [];
@@ -372,18 +376,28 @@ export async function baixarMidia(mediaId: string, maxBytes = 100 * 1048576): Pr
   }
 }
 
-/* ─── Diagnostico (tela Conexao) ──────────────────────────────────────── */
-export async function statusNumero() {
+/* ─── Diagnostico (tela Conexao) e saude do numero (lib/travas.ts) ───── */
+/* health_status.can_send_message = AVAILABLE | LIMITED | BLOCKED: LIMITED e
+   BLOCKED pausam os modelos (regra do VittaHub). Guardado 30 s. */
+export type EstadoNumero = {
+  display_phone_number?: string;
+  verified_name?: string;
+  status?: string;
+  quality_rating?: string;
+  platform_type?: string;
+  is_on_biz_app?: boolean;
+  messaging_limit_tier?: string;
+  name_status?: string;
+  health_status?: { can_send_message?: string; entities?: { entity_type?: string; can_send_message?: string; errors?: { error_description?: string; error_code?: number }[] }[] };
+};
+let cacheNumero: { em: number; v: EstadoNumero | { erro: string } } | null = null;
+export async function statusNumero({ forcar = false } = {}): Promise<EstadoNumero | { erro: string } | null> {
   if (!credenciais()) return null;
-  const r = await graph(`/${numeroId()}?fields=display_phone_number,verified_name,status,quality_rating,platform_type,is_on_biz_app,messaging_limit_tier`);
-  if (!r.ok) return { erro: traduzirErroMeta(r.json) };
-  return r.json as {
-    display_phone_number?: string;
-    verified_name?: string;
-    status?: string;
-    quality_rating?: string;
-    platform_type?: string;
-    is_on_biz_app?: boolean;
-    messaging_limit_tier?: string;
-  };
+  if (!forcar && cacheNumero && Date.now() - cacheNumero.em < 30000) return cacheNumero.v;
+  const campos = "display_phone_number,verified_name,status,quality_rating,platform_type,is_on_biz_app";
+  let r = await graph(`/${numeroId()}?fields=${campos},messaging_limit_tier,name_status,health_status`);
+  if (!r.ok) r = await graph(`/${numeroId()}?fields=${campos}`);
+  const v = r.ok ? (r.json as EstadoNumero) : { erro: traduzirErroMeta(r.json) };
+  cacheNumero = { em: Date.now(), v };
+  return v;
 }

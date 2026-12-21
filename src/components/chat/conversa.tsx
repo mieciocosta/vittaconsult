@@ -22,6 +22,7 @@ import { tocarEnvio } from "@/lib/som";
 import { Campo, Escolhas } from "@/components/formulario";
 import { LIMITE } from "@/lib/limites";
 import { ETAPAS } from "@/lib/etapas";
+import { filtroConteudo, filtroLinks } from "@/lib/travas-regras";
 
 /* 🎯 Pra fechar: textos que a atendente pode mudar antes de enviar (sem R$, sem travessão) */
 const MSG_SITE = "🌐 Conheça a Vittalis Saúde, nossos atendimentos e a nossa equipe: https://www.vittalissaude.com.br";
@@ -325,7 +326,7 @@ export default function ConversaAberta({
           </div>
         ) : null}
         {conversa.optOut ? (
-          <p className="mb-2 rounded-xl bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700">🚫 O cliente pediu pra não receber mensagens da clínica. Só responda se ele escrever de novo.</p>
+          <p className="mb-2 rounded-xl bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700" data-testid="aviso-optout">🚫 O cliente pediu pra não receber mensagens da clínica: modelo não sai mais. {janelaAberta ? "Responda só o que ele perguntar." : "Só dá pra responder se ele escrever de novo."}</p>
         ) : !janelaAberta && !nota ? (
           <div className="mb-2 flex flex-wrap items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2 text-[13px] text-amber-800">
             <span className="flex-1">⏳ Passaram 24h desde a última mensagem do cliente. Pela regra da Meta, agora só sai um <b>modelo aprovado</b>.</span>
@@ -372,7 +373,7 @@ export default function ConversaAberta({
               <Icone nome="nota" className="h-[22px] w-[22px]" />
             </button>
             <input ref={arquivo} type="file" hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" onChange={aoEscolherArquivo} />
-            <button type="button" onClick={() => arquivo.current?.click()} disabled={nota || conversa.optOut || !janelaAberta} aria-label="Anexar arquivo" title="Foto, vídeo, PDF" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-carvao-500 transition hover:bg-preenche active:scale-90 disabled:opacity-30">
+            <button type="button" onClick={() => arquivo.current?.click()} disabled={nota || !janelaAberta} aria-label="Anexar arquivo" title="Foto, vídeo, PDF" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-carvao-500 transition hover:bg-preenche active:scale-90 disabled:opacity-30">
               <Icone nome="clipe" className="h-[22px] w-[22px]" />
             </button>
             <div className={`flex min-w-0 flex-1 items-end rounded-[22px] px-4 py-2 ring-1 ring-inset transition ${nota ? "vc-nota ring-amber-400/40" : "bg-superficie ring-separador focus-within:ring-vitta-500/60"}`}>
@@ -388,8 +389,8 @@ export default function ConversaAberta({
                 }}
                 rows={1}
                 maxLength={nota ? LIMITE.nota : LIMITE.mensagem}
-                placeholder={nota ? "Nota interna: só a equipe vê" : conversa.optOut ? "Cliente pediu pra não receber" : !janelaAberta ? "Fora da janela de 24h: escolha um modelo" : "Mensagem"}
-                disabled={!nota && (conversa.optOut || !janelaAberta)}
+                placeholder={nota ? "Nota interna: só a equipe vê" : !janelaAberta ? (conversa.optOut ? "Cliente pediu pra não receber" : "Fora da janela de 24h: escolha um modelo") : "Mensagem"}
+                disabled={!nota && !janelaAberta}
                 className="vc-caixa w-full resize-none bg-transparent text-[16px] leading-6 text-inherit outline-none placeholder:text-carvao-400 disabled:opacity-50"
               />
             </div>
@@ -398,7 +399,7 @@ export default function ConversaAberta({
                 {enviando ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : <Icone nome="enviar" className="h-5 w-5" />}
               </button>
             ) : (
-              <button type="button" onClick={() => setGravando(true)} disabled={nota || conversa.optOut || !janelaAberta || enviando} aria-label="Gravar áudio" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-botao text-white transition active:scale-90 disabled:opacity-30">
+              <button type="button" onClick={() => setGravando(true)} disabled={nota || !janelaAberta || enviando} aria-label="Gravar áudio" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-botao text-white transition active:scale-90 disabled:opacity-30">
                 <Icone nome="microfone" className="h-5 w-5" />
               </button>
             )}
@@ -486,9 +487,22 @@ function FolhaModelo({ conversa, onFechar, onEnviado }: { conversa: Conversa; on
   const [escolhido, setEscolhido] = useState<Modelo | null>(null);
   const [params, setParams] = useState<string[]>([]);
   const [enviando, setEnviando] = useState(false);
+  const [travas, setTravas] = useState<{ ok: boolean; motivo: string | null; usadosSemana: number; limiteSemana: number } | null>(null);
+  const [ocultos, setOcultos] = useState(0);
   useEffect(() => {
-    pedir<{ modelos: Modelo[]; erro?: string }>("/api/modelos").then((r) => { setModelos(r.modelos); if (r.erro) setErro(r.erro); }).catch((e) => { setModelos([]); setErro(e.message); });
-  }, []);
+    type R = { modelos: Modelo[]; ocultos?: number; travas?: typeof travas; erro?: string };
+    pedir<R>(`/api/modelos?c=${encodeURIComponent(conversa.id)}`)
+      .then((r) => { setModelos(r.modelos); setOcultos(r.ocultos ?? 0); setTravas(r.travas ?? null); if (r.erro) setErro(r.erro); })
+      .catch((e) => { setModelos([]); setErro(e.message); });
+  }, [conversa.id]);
+  // 🛡️ a mesma régua do servidor (lib/travas-regras): avisa antes de a pessoa tentar
+  const filtro = (() => {
+    const t = params.join(" \n ");
+    const c = filtroConteudo(t);
+    if (!c.ok) return `${c.motivo}: modelo não fala de preço, promoção nem nome de remédio`;
+    const l = filtroLinks(t);
+    return l.ok ? null : l.motivo;
+  })();
   async function enviar() {
     if (!escolhido) return;
     setEnviando(true);
@@ -505,9 +519,19 @@ function FolhaModelo({ conversa, onFechar, onEnviado }: { conversa: Conversa; on
   const previa = escolhido ? escolhido.corpo.replace(/\{\{(\d+)\}\}/g, (_x, n: string) => params[Number(n) - 1] || `[${n}]`) : "";
   return (
     <Folha titulo="Modelo aprovado pela Meta" onFechar={onFechar}>
+      {/* 🛡️ travas contra banimento (as mesmas do VittaHub): a tela diz antes, o servidor confere de novo */}
+      {travas && !travas.ok ? (
+        <p className="mb-3 rounded-xl bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700" data-testid="trava-modelo">🛡️ Agora não sai modelo pra este cliente: {travas.motivo}.</p>
+      ) : (
+        <p className="mb-3 rounded-xl bg-preenche px-3 py-2 text-[12.5px] leading-relaxed text-carvao-600" data-testid="regras-modelo">
+          🛡️ Modelo é a clínica puxando a conversa, e a Meta é rígida com isso. Só de seg a sáb, das 8h às 19h, no máximo {travas?.limiteSemana ?? 2} por cliente na semana
+          {travas ? ` (este já recebeu ${travas.usadosSemana})` : ""}, sem preço, desconto ou promoção e com link só do site da clínica.
+        </p>
+      )}
       {modelos === null ? <p className="text-sm text-carvao-500">Buscando os modelos…</p> : null}
       {erro ? <p className="mb-3 rounded-xl bg-amber-500/10 px-3 py-2 text-[13px] text-amber-800">{erro}</p> : null}
-      {modelos && !modelos.length && !erro ? <p className="text-sm text-carvao-500">Nenhum modelo aprovado ainda. A direção cria os modelos no Gerenciador do WhatsApp (Meta) e, aprovados, eles aparecem aqui.</p> : null}
+      {modelos && !modelos.length && !erro ? <p className="text-sm text-carvao-500">Nenhum modelo de utilidade aprovado ainda. A direção cria os modelos (categoria Utilidade) no Gerenciador do WhatsApp (Meta) e, aprovados, eles aparecem aqui.</p> : null}
+      {ocultos ? <p className="mb-2 text-[12px] text-carvao-400">{ocultos} {ocultos === 1 ? "modelo de marketing ficou" : "modelos de marketing ficaram"} de fora: pelo VittaConsult só sai modelo de utilidade.</p> : null}
       {!escolhido ? (
         <div className="cartao divide-y divide-separador overflow-hidden">
           {modelos?.map((m) => (
@@ -523,9 +547,10 @@ function FolhaModelo({ conversa, onFechar, onEnviado }: { conversa: Conversa; on
             <input key={i} value={p} maxLength={LIMITE.variavelModelo} onChange={(e) => setParams(params.map((x, j) => (j === i ? e.target.value : x)))} className="campo" placeholder={`Variável {{${i + 1}}}`} />
           ))}
           <div className="rounded-2xl bg-[#0a9ea8] px-4 py-3 text-[15px] text-white"><p className="whitespace-pre-wrap">{previa}</p></div>
+          {filtro ? <p className="rounded-xl bg-rose-500/10 px-3 py-2 text-[13px] text-rose-700" data-testid="filtro-modelo">🛡️ Não sai assim: {filtro}.</p> : null}
           <div className="flex gap-2">
             <button type="button" onClick={() => setEscolhido(null)} className="botao-secundario">Outro modelo</button>
-            <button type="button" onClick={enviar} disabled={enviando || params.some((p) => !p.trim())} className="botao-primario flex-1">Enviar pro cliente</button>
+            <button type="button" onClick={enviar} disabled={enviando || params.some((p) => !p.trim()) || !!filtro || (travas ? !travas.ok : false)} className="botao-primario flex-1">Enviar pro cliente</button>
           </div>
         </div>
       )}
