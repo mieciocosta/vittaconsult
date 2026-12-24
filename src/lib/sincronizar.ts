@@ -10,7 +10,7 @@ import { importarEquipeDoVittamed } from "./equipe-vittamed";
  * (tudo por `externoId`), nada e inventado (campo que o VittaMed nao tem
  * fica vazio) e nada daqui apaga nada de la.
  *
- * Roda no boot (30 s depois de subir) e a cada 10 min (instrumentation.ts),
+ * Roda no boot (30 s depois de subir) e a cada 30 min (instrumentation.ts),
  * e pelo botao "Sincronizar agora" na tela Integracao. O resultado fica em
  * configuracoes.sincronizacao_vittamed (quando, ok, erro, contagens).
  */
@@ -167,12 +167,15 @@ export async function lerUltima(): Promise<ResumoSincronizacao | null> {
 }
 
 let relogio: ReturnType<typeof setInterval> | null = null;
-/** No boot: 30 s depois e a cada 10 min, so com a ponte configurada. */
+/** No boot: 30 s depois e a cada 30 min, so com a ponte configurada.
+    💰 24/12 (fatura do Railway): era a cada 10 min, e cada rodada reescreve milhares de linhas
+    (atendimentos de -60 a +60 dias) mesmo sem mudança, nos dois bancos. O "Sincronizar agora"
+    da Integração continua puxando na hora. */
 export function iniciarSincronizacaoPeriodica() {
   if (relogio || !vm.pontePronta()) return;
   const roda = () => sincronizarComVittamed().then((r) => console.log(`[vittaconsult] VittaMed: ${r.ok ? `${r.pacientes} pacientes, ${r.atendimentos} atendimentos, ${r.planos} planos` : `FALHOU (${r.erro})`}`)).catch(() => {});
   setTimeout(roda, 30000);
-  relogio = setInterval(roda, 10 * 60000);
+  relogio = setInterval(roda, 30 * 60000);
 }
 
 /* ─── O que a conversa mostra ───────────────────────────────────────── */

@@ -38,7 +38,7 @@ export default async function PaginaIntegracao() {
 
   return (
     <main className="mx-auto w-full max-w-[900px] flex-1 px-4 pb-[calc(120px+env(safe-area-inset-bottom,0px))] pt-5 lg:px-7 lg:pb-12">
-      <TituloSecao titulo="Integração com o VittaMed" descricao="O paciente, a agenda, as sessões e os planos nascem no VittaMed. O VittaConsult só lê, de 10 em 10 minutos, pra mostrar ao lado de cada conversa." />
+      <TituloSecao titulo="Integração com o VittaMed" descricao="O paciente, a agenda, as sessões e os planos nascem no VittaMed. O VittaConsult só lê, de 30 em 30 minutos, pra mostrar ao lado de cada conversa." />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className={`cartao border-l-4 p-5 ${responde ? "border-emerald-500" : pronta ? "border-rose-500" : demoLigado() ? "border-roxo" : "border-amber-500"}`}>
           <p className="text-[13px] font-semibold uppercase tracking-wide text-carvao-400">Ponte</p>
@@ -108,7 +108,7 @@ export default async function PaginaIntegracao() {
             No VittaConsult, grave também <code className="rounded bg-preenche px-1">VITTAMED_API_URL</code> com o endereço do VittaMed (ex.: <code className="rounded bg-preenche px-1">https://vittamed.vittalissaude.com.br</code>).
           </li>
           <li>Publique o VittaMed com as rotas <code className="rounded bg-preenche px-1">/api/integracao/*</code> (pull request aberto no repositório dele).</li>
-          <li>Volte aqui e toque em <b>Sincronizar agora</b>. Depois disso, roda sozinho de 10 em 10 minutos.</li>
+          <li>Volte aqui e toque em <b>Sincronizar agora</b>. Depois disso, roda sozinho de 30 em 30 minutos.</li>
           <li>Só leitura: o VittaConsult nunca escreve no VittaMed. Evolução, diagnóstico e receita não vêm pra cá.</li>
         </ol>
         {falta.length ? (

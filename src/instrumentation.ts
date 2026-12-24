@@ -31,7 +31,7 @@ export async function register() {
       await semearDemo();
       if (!envioLigado()) iniciarLeadsDeTeste();
     }
-    // Ponte com o VittaMed (paciente, agenda, sessoes, planos): so le, de 10 em 10 min.
+    // Ponte com o VittaMed (paciente, agenda, sessoes, planos): so le, de 30 em 30 min (24/12, era 10).
     // Sem VITTAMED_API_URL/INTEGRACAO_TOKEN nao roda; no modo de teste nasce uma
     // carteira FICTICIA ligada aos clientes de exemplo.
     const { iniciarSincronizacaoPeriodica } = await import("@/lib/sincronizar");
